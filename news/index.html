@@ -188,74 +188,30 @@
         </div>
     </aside>
 
-<div class="site-wrapper">
-    <!-- ════════════════════════════════════════════════════════════════
-         PAGE INTRO — Calm institutional header (no giant hero)
-    ════════════════════════════════════════════════════════════════ -->
-    <div class="news-page-intro" data-reveal="up">
-
-        <!-- Eyebrow -->
-        <div class="news-intro-eyebrow-row">
-            <span class="news-intro-eyebrow">News & Updates · المستجدات</span>
-            <div class="news-intro-rule"></div>
-            <div class="news-intro-diamond"></div>
-        </div>
-
-        <!-- Title -->
-        <h1 class="news-intro-title">الأخبار والمستجدات</h1>
-
-        <!-- Description -->
-        <p class="news-intro-desc">
-            نستعرض من خلال هذه الصفحة آخر الأخبار والأنشطة والمبادرات الخاصة بالجمعية.
-        </p>
-
+<main class="site-wrapper news-page">
+    <nav class="news-path" aria-label="مسار الصفحة">
+        <a href="/">الرئيسية</a><span aria-hidden="true">/</span>
+        <span aria-current="page">الأخبار</span>
+    </nav>
+    <h1>الأخبار والمستجدات</h1>
+    <template id="newsEntry">
+        <a class="news-entry">
+            <img alt="" loading="lazy">
+            <div class="news-summary">
+                <div class="news-meta"><span class="news-date"></span><span class="news-category"></span></div>
+                <h2></h2>
+                <p></p>
+            </div>
+            <span class="read-link">قراءة الخبر <span aria-hidden="true">←</span></span>
+        </a>
+    </template>
+    <section id="newsArchiveContainer" aria-label="الأخبار من الأحدث إلى الأقدم"></section>
+    <div class="archive-footer">
+        <p id="archiveStatus" role="status">جارٍ تحميل الأخبار…</p>
+        <button id="news-load-more-btn" hidden>عرض المزيد من الأخبار</button>
     </div>
+</main>
 
-    <!-- ════════════════════════════════════════════════════════════════
-         NEWS ARCHIVE — Firebase-powered
-    ════════════════════════════════════════════════════════════════ -->
-    <section class="news-archive" aria-label="أرشيف الأخبار">
-
-        <!-- Archive header -->
-        <div class="news-archive-header" data-reveal="up">
-            <span class="news-archive-title">المستجدات الأخيرة</span>
-            <span class="news-archive-count" id="newsCount"></span>
-        </div>
-
-        <!-- Dynamic news loaded from Firebase -->
-        <div id="newsArchiveContainer">
-            <div style="text-align:center;padding:4rem 2rem;">
-                <i class="fas fa-spinner fa-spin" style="font-size:2rem;color:rgba(192,154,98,0.5);"></i>
-            </div>
-        </div>
-
-        <!-- ── STATIC FALLBACK (hidden when Firebase loads) ── -->
-        <div id="staticFallback" style="display:none;">
-            <div class="news-empty-state" data-reveal="fade">
-                <div class="news-empty-icon"><i class="fas fa-newspaper" aria-hidden="true"></i></div>
-                <h3 class="news-empty-title">قريباً في مركز الأخبار</h3>
-                <p class="news-empty-text">لا توجد أخبار منشورة حالياً. سيتم نشر آخر الأخبار والمستجدات والفعاليات هنا قريباً إن شاء الله.</p>
-                <div class="news-empty-ornament">
-                    <span class="line"></span>
-                    <span class="diamond"></span>
-                    <span class="line r"></span>
-                </div>
-            </div>
-        </div>
-
-        <!-- Load more -->
-        <div class="news-load-more" data-reveal="up" id="loadMoreWrap" style="display:none;">
-            <button class="btn-heritage" id="news-load-more-btn" aria-label="تحميل المزيد من الأخبار">
-                <i class="fas fa-plus" aria-hidden="true" style="font-size:0.72rem;"></i>
-                عرض المزيد من الأخبار
-            </button>
-        </div>
-
-    </section>
-
-    <!-- ════════════════════════════════════════
-         FOOTER
-    ════════════════════════════════════════ -->
     <!-- ════════ FOOTER (black) — جمعية إرث وحضارة ════════ -->
 <style>
   .ehf { position:relative; background:#111111; color:#d8d4cc; margin-top:5rem; direction:rtl;
@@ -370,10 +326,11 @@
 })();
 </script>
 
-</div><!-- /.site-wrapper -->
+
 
 <!-- Firebase: load news from Firestore -->
 <script type="module">
+import { newsImages, newsDate } from '/news/shared.js';
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
     getFirestore, collection, getDocs, query, orderBy, limit, startAfter
@@ -391,183 +348,59 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const db  = getFirestore(app);
 
-const PAGE_SIZE   = 6;
-let lastDoc       = null;
-let allLoaded     = false;
-let newsTotal     = 0;
-let renderedNews  = [];
+const PAGE_SIZE = 6;
+const archive = document.getElementById('newsArchiveContainer');
+const status = document.getElementById('archiveStatus');
+const more = document.getElementById('news-load-more-btn');
+let lastDoc = null;
 
-function fmtDate(ts) {
-    if (!ts) return '';
-    let d = ts.toDate ? ts.toDate() : (ts.seconds ? new Date(ts.seconds * 1000) : new Date(ts));
-    return d.toLocaleDateString('ar-SA', { year:'numeric', month:'long', day:'numeric' });
+function buildEntry(item, id) {
+    const entry = document.getElementById('newsEntry').content.firstElementChild.cloneNode(true);
+    entry.href = '/news-article/?id=' + encodeURIComponent(id);
+    entry.querySelector('h2').textContent = item.title || 'خبر';
+    entry.querySelector('.news-date').textContent = newsDate(item.date || item.createdAt);
+    entry.querySelector('.news-category').textContent = item.category || '';
+    entry.querySelector('p').textContent = item.excerpt || '';
+    const image = entry.querySelector('img');
+    const sources = newsImages(item);
+    function nextImage() {
+        if (sources.length) image.src = sources.shift();
+        else image.remove();
+    }
+    image.addEventListener('error', nextImage);
+    nextImage();
+    return entry;
 }
 
-function esc(s) {
-    return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-}
-
-function buildCard(item, featured) {
-    const cls = featured ? 'news-card news-card--featured' : 'news-card';
-    const articleUrl = `/news-article/?id=${encodeURIComponent(item.id)}`;
-    // Support both legacy imageUrl field and new Base64 images array
-    const thumbSrc = (Array.isArray(item.images) && item.images[0])
-        ? item.images[0]
-        : (item.imageUrl || null);
-    return `
-    <a href="${articleUrl}" class="${cls}" aria-label="${esc(item.title)}">
-        <div class="news-card-img-wrap">
-            ${thumbSrc
-                ? `<img class="news-card-img" src="${esc(thumbSrc)}" alt="${esc(item.title)}" loading="lazy">`
-                : `<div class="news-card-img-placeholder"><i class="fas fa-newspaper" aria-hidden="true"></i><span>Heritage · Culture</span></div>`}
-            <div class="news-card-img-overlay"></div>
-        </div>
-        <div class="news-card-body">
-            <div class="news-card-meta">
-                <span class="news-card-date">${fmtDate(item.date || item.createdAt)}</span>
-                ${item.category ? `<span class="news-card-meta-dot" aria-hidden="true"></span><span class="news-card-category">${esc(item.category)}</span>` : ''}
-            </div>
-            <h2 class="news-card-title">${esc(item.title)}</h2>
-            <p class="news-card-excerpt">${esc(item.excerpt)}</p>
-            <div class="news-card-divider" aria-hidden="true"></div>
-            <span class="news-card-link">قراءة الخبر <i class="fas fa-arrow-left" aria-hidden="true"></i></span>
-        </div>
-    </a>`;
-}
-
-function renderNewsArchive(items) {
-    const container = document.getElementById('newsArchiveContainer');
-    if (!items.length) {
-        container.innerHTML = `
-            <div style="text-align:center;padding:5rem 2rem;">
-                <i class="fas fa-newspaper" style="font-size:2.5rem;color:rgba(192,154,98,0.3);display:block;margin-bottom:1rem;"></i>
-                <p style="color:#6b4f35;font-size:0.95rem;font-weight:300;">لا توجد أخبار حتى الآن.</p>
-            </div>`;
-        document.getElementById('staticFallback').style.display = 'none';
-        return;
-    }
-
-    // Featured: first 2
-    const featured = items.slice(0, 2);
-    // Standard grid: next 3
-    const standard = items.slice(2, 5);
-    // Pair: remainder
-    const pair     = items.slice(5);
-
-    let html = '';
-
-    if (featured.length) {
-        html += `<div class="news-grid-featured" data-reveal="up">
-            ${featured.map((n, i) => buildCard(n, true)).join('')}
-        </div>`;
-    }
-
-    if (standard.length) {
-        html += `<div class="news-archive-divider" aria-hidden="true"></div>
-        <div class="news-grid-standard" data-reveal="up">
-            ${standard.map(n => buildCard(n, false)).join('')}
-        </div>`;
-    }
-
-    if (pair.length) {
-        html += `<div class="news-archive-divider" aria-hidden="true"></div>
-        <div class="news-grid-pair" data-reveal="up">
-            ${pair.map(n => buildCard(n, false)).join('')}
-        </div>`;
-    }
-
-    container.innerHTML = html;
-    document.getElementById('staticFallback').style.display = 'none';
-
-    // Re-init scroll reveal for dynamically injected elements
-    if (window.IntersectionObserver) {
-        const newTargets = container.querySelectorAll('[data-reveal]');
-        const io = new IntersectionObserver((entries) => {
-            entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('revealed'); io.unobserve(e.target); } });
-        }, { threshold: 0.08, rootMargin: '0px 0px -36px 0px' });
-        newTargets.forEach(el => io.observe(el));
-    } else {
-        container.querySelectorAll('[data-reveal]').forEach(el => el.classList.add('revealed'));
-    }
-}
-
-async function loadNews(append = false) {
+async function loadNews() {
+    if (more.disabled) return;
+    const moveFocus = document.activeElement === more;
+    more.disabled = true;
+    status.textContent = 'جارٍ تحميل الأخبار…';
     try {
-        let q;
-        if (append && lastDoc) {
-            q = query(collection(db, 'news'), orderBy('createdAt','desc'), startAfter(lastDoc), limit(PAGE_SIZE));
-        } else {
-            q = query(collection(db, 'news'), orderBy('createdAt','desc'), limit(PAGE_SIZE));
-        }
-
-        const snap = await getDocs(q);
-
-        if (snap.empty && !append) {
-            // No Firebase news — show static fallback
-            document.getElementById('newsArchiveContainer').innerHTML = '';
-            document.getElementById('staticFallback').style.display = 'block';
-            document.getElementById('newsCount').textContent = '';
-            return;
-        }
-
-        const items = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-
-        if (append) {
-            renderedNews = [...renderedNews, ...items];
-        } else {
-            renderedNews = items;
-        }
-
-        lastDoc   = snap.docs[snap.docs.length - 1];
-        newsTotal += items.length;
-        allLoaded  = items.length < PAGE_SIZE;
-
-        document.getElementById('newsCount').textContent = `${renderedNews.length} خبر`;
-        renderNewsArchive(renderedNews);
-
-        if (!allLoaded) {
-            document.getElementById('loadMoreWrap').style.display = 'block';
-        } else {
-            document.getElementById('loadMoreWrap').style.display = 'none';
-        }
-    } catch (e) {
-        // On error: show static fallback
-        document.getElementById('newsArchiveContainer').innerHTML = '';
-        document.getElementById('staticFallback').style.display = 'block';
-        console.warn('Firebase news load error:', e);
+        const constraints = [orderBy('createdAt', 'desc')];
+        if (lastDoc) constraints.push(startAfter(lastDoc));
+        const snap = await getDocs(query(collection(db, 'news'), ...constraints, limit(PAGE_SIZE + 1)));
+        const page = snap.docs.slice(0, PAGE_SIZE);
+        const entries = page.map(doc => buildEntry(doc.data(), doc.id));
+        archive.append(...entries);
+        if (page.length) lastDoc = page[page.length - 1];
+        more.hidden = snap.size <= PAGE_SIZE;
+        more.textContent = 'عرض المزيد من الأخبار';
+        status.textContent = archive.childElementCount ? '' : 'لا توجد أخبار منشورة حاليًا.';
+        if (moveFocus && document.activeElement === document.body) entries[0]?.focus();
+    } catch (error) {
+        console.warn('Firebase news load error:', error);
+        status.textContent = 'تعذّر تحميل الأخبار.';
+        more.textContent = 'إعادة المحاولة';
+        more.hidden = false;
+    } finally {
+        more.disabled = false;
     }
 }
 
-// Load more button
-document.getElementById('news-load-more-btn').addEventListener('click', () => loadNews(true));
-
-// Init
+more.addEventListener('click', loadNews);
 loadNews();
-</script>
-
-<script>
-(function(){
-    /* ── Scroll reveal ── */
-    function initReveal(){
-        var targets = document.querySelectorAll('[data-reveal]');
-        if (!targets.length || !window.IntersectionObserver) {
-            targets.forEach(function (el) { el.classList.add('revealed'); });
-            return;
-        }
-        var io = new IntersectionObserver(function (entries) {
-            entries.forEach(function (entry) {
-                if (entry.isIntersecting) {
-                    entry.target.classList.add('revealed');
-                    io.unobserve(entry.target);
-                }
-            });
-        }, { threshold: 0.08, rootMargin: '0px 0px -36px 0px' });
-        targets.forEach(function (el) { io.observe(el); });
-    }
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', initReveal);
-    } else { initReveal(); }
-})();
 </script>
 <script src="../nav-drawer.js" defer></script>
 <script type="module" src="../maintenance.js"></script>

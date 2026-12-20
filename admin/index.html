@@ -3722,18 +3722,21 @@ async function vCrafts(el){
    TRAINERS MANAGEMENT (المدربون والمدربات)
 ════════════════════════════════ */
 const TRAINER_SPECIALTIES = [
-  'الحرف اليدوية',
-  'الحرف التراثية',
-  'الفنون التشكيلية',
-  'الرسم والفنون',
-  'الخزف والفخار',
-  'النسيج والتطريز',
-  'الصناعات التقليدية',
-  'التصوير',
-  'التصميم',
-  'التقنية',
-  'أخرى'
+  'الفنون الأدائية',
+  'الحرف اليدوية'
 ];
+
+function getTrainerFilterSpecialties(all) {
+  const list = [...TRAINER_SPECIALTIES];
+  (all || []).forEach(t => {
+    if (Array.isArray(t.specialties)) {
+      t.specialties.forEach(s => {
+        if (s && !list.includes(s)) list.push(s);
+      });
+    }
+  });
+  return list;
+}
 
 const TRAINER_STATUSES = {
   new:        { label: 'جديد',                 cls: 'tr-st-new' },
@@ -3766,7 +3769,18 @@ function fmtTrainerDateTime(ts) {
 
 function formatTrainerSpecsText(t) {
   const arr = Array.isArray(t.specialties) ? t.specialties.filter(Boolean) : [];
-  const mapped = arr.map(s => (s === 'أخرى' && t.otherSpecialty ? `أخرى (${t.otherSpecialty})` : s));
+  if (arr.length === 2 && arr.includes('الفنون الأدائية') && arr.includes('الحرف اليدوية')) {
+    const detail = (t.performingArtsType && t.handicraftsType && t.performingArtsType === t.handicraftsType)
+      ? t.performingArtsType
+      : [t.performingArtsType, t.handicraftsType].filter(Boolean).join(' · ');
+    return `الفنون الأدائية والحرف اليدوية${detail ? ` (${detail})` : ''}`;
+  }
+  const mapped = arr.map(s => {
+    if (s === 'الفنون الأدائية' && t.performingArtsType) return `الفنون الأدائية (${t.performingArtsType})`;
+    if (s === 'الحرف اليدوية' && t.handicraftsType) return `الحرف اليدوية (${t.handicraftsType})`;
+    if (s === 'أخرى' && t.otherSpecialty) return `أخرى (${t.otherSpecialty})`;
+    return s;
+  });
   return mapped.length ? mapped.join('، ') : '—';
 }
 
@@ -3787,6 +3801,8 @@ function getFilteredTrainers(all) {
         t.fullName,
         t.phone,
         t.email,
+        t.performingArtsType,
+        t.handicraftsType,
         t.specificSpecialty,
         t.otherSpecialty,
         ...(Array.isArray(t.specialties) ? t.specialties : [])
@@ -3901,12 +3917,12 @@ async function vTrainers(el, opts = {}) {
   <div class="tr-filter-bar">
     <div class="search-box">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5" stroke-linecap="round"/></svg>
-      <input type="text" id="trSearch" placeholder="بحث بالاسم أو رقم الجوال أو التخصص الدقيق…" value="${escA(trQ)}"/>
+      <input type="text" id="trSearch" placeholder="بحث بالاسم أو رقم الجوال أو المجال أو التخصص…" value="${escA(trQ)}"/>
     </div>
 
-    <select id="trFilterSpec" class="tr-select" aria-label="فلترة حسب التخصص">
-      <option value="all" ${trSpecFilter === 'all' ? 'selected' : ''}>كل التخصصات</option>
-      ${TRAINER_SPECIALTIES.map(s => `<option value="${escA(s)}" ${trSpecFilter === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}
+    <select id="trFilterSpec" class="tr-select" aria-label="فلترة حسب المجال">
+      <option value="all" ${trSpecFilter === 'all' ? 'selected' : ''}>كل المجالات</option>
+      ${getTrainerFilterSpecialties(all).map(s => `<option value="${escA(s)}" ${trSpecFilter === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}
     </select>
 
     <select id="trFilterExp" class="tr-select" aria-label="فلترة حسب الخبرة التدريبية">
@@ -3937,7 +3953,7 @@ async function vTrainers(el, opts = {}) {
               <th>الاسم</th>
               <th>رقم الجوال</th>
               <th>البريد الإلكتروني</th>
-              <th>التخصص</th>
+              <th>المجال والتخصص</th>
               <th>الخبرة التدريبية</th>
               <th>تاريخ التسجيل</th>
               <th>الحالة</th>
@@ -3949,6 +3965,13 @@ async function vTrainers(el, opts = {}) {
               const specs = Array.isArray(t.specialties) ? t.specialties : [];
               const shownSpecs = specs.slice(0, 2).map(s => `<span class="tr-spec-pill">${esc(s === 'أخرى' && t.otherSpecialty ? t.otherSpecialty : s)}</span>`).join(' ');
               const moreSpecs = specs.length > 2 ? `<span class="tr-spec-pill tr-spec-more">+${specs.length - 2}</span>` : '';
+              const detailParts = [];
+              if (t.performingArtsType && t.handicraftsType && t.performingArtsType === t.handicraftsType) {
+                detailParts.push(`الفنون والحرف: ${t.performingArtsType}`);
+              } else {
+                if (t.performingArtsType) detailParts.push(`الفنون الأدائية: ${t.performingArtsType}`);
+                if (t.handicraftsType) detailParts.push(`الحرف اليدوية: ${t.handicraftsType}`);
+              }
               return `
               <tr data-tr-row="${escA(t.id)}" style="cursor:pointer;">
                 <td data-label="الاسم">
@@ -3959,8 +3982,9 @@ async function vTrainers(el, opts = {}) {
                 </td>
                 <td data-label="رقم الجوال"><span dir="ltr" style="font-weight:600;color:var(--ink);">${esc(t.phone || '—')}</span></td>
                 <td data-label="البريد الإلكتروني"><span dir="ltr" style="font-size:12.5px;color:var(--ink-muted);">${esc(t.email || '—')}</span></td>
-                <td data-label="التخصص">
-                  <div style="display:flex;flex-wrap:wrap;gap:4px;max-width:240px;">${shownSpecs || '—'} ${moreSpecs}</div>
+                <td data-label="المجال والتخصص">
+                  <div style="display:flex;flex-wrap:wrap;gap:4px;max-width:260px;">${shownSpecs || '—'} ${moreSpecs}</div>
+                  ${detailParts.length ? `<div style="font-size:11.5px;color:var(--ink-muted);margin-top:4px;line-height:1.5;max-width:260px;">${detailParts.map(p => esc(p)).join('<br>')}</div>` : ''}
                 </td>
                 <td data-label="الخبرة التدريبية">
                   <span class="tr-exp-pill ${t.hasTrainingExperience ? 'tr-exp-yes' : 'tr-exp-no'}">${t.hasTrainingExperience ? 'نعم' : 'لا'}</span>
@@ -4046,7 +4070,7 @@ async function vTrainers(el, opts = {}) {
   el.querySelector('#btnTrExportFilteredPdf')?.addEventListener('click', () => {
     const parts = [];
     if (trQ.trim()) parts.push(`بحث: "${trQ.trim()}"`);
-    if (trSpecFilter !== 'all') parts.push(`التخصص: ${trSpecFilter}`);
+    if (trSpecFilter !== 'all') parts.push(`المجال: ${trSpecFilter}`);
     if (trExpFilter !== 'all') parts.push(`الخبرة: ${trExpFilter === 'yes' ? 'نعم' : 'لا'}`);
     if (trStatusFilter !== 'all') parts.push(`الحالة: ${TRAINER_STATUSES[trStatusFilter]?.label || trStatusFilter}`);
     parts.push(`الترتيب: ${trSortOrder === 'asc' ? 'الأقدم أولاً' : 'الأحدث أولاً'}`);
@@ -4122,11 +4146,17 @@ function openTrainerPanel(id) {
     <div class="panel-details">
       ${buildDetailRow('المؤهل العلمي', t.qualification || '—')}
       <div class="panel-detail-row" style="display:block;padding:13px 16px;">
-        <div class="panel-detail-key" style="margin-bottom:8px;">التخصصات المختارة</div>
+        <div class="panel-detail-key" style="margin-bottom:8px;">المجالات المختارة</div>
         <div style="display:flex;flex-wrap:wrap;gap:6px;">${specsHtml}</div>
       </div>
+      ${t.performingArtsType && t.handicraftsType && t.performingArtsType === t.handicraftsType
+        ? buildDetailRow('الفنون والحرف التي يقدمها', t.performingArtsType)
+        : `
+          ${t.performingArtsType ? buildDetailRow('نوع الفنون الأدائية', t.performingArtsType) : ''}
+          ${t.handicraftsType ? buildDetailRow('نوع الحرف اليدوية', t.handicraftsType) : ''}
+        `}
       ${t.otherSpecialty ? buildDetailRow('التخصص الآخر', t.otherSpecialty) : ''}
-      ${buildDetailRow('التخصص الدقيق', t.specificSpecialty || '—')}
+      ${t.specificSpecialty ? buildDetailRow('التخصص الدقيق', t.specificSpecialty) : ''}
       <div class="panel-detail-row">
         <span class="panel-detail-key">الخبرة التدريبية</span>
         <span class="panel-detail-val">
@@ -4354,13 +4384,26 @@ function exportTrainersListPdf(list, { title, filterNote }) {
 
   const rowsHtml = list.map((t, idx) => {
     const st = TRAINER_STATUSES[normalizeTrainerStatus(t.status)]?.label || 'جديد';
+    const specDetails = [];
+    if (t.performingArtsType && t.handicraftsType && t.performingArtsType === t.handicraftsType) {
+      specDetails.push(`الفنون والحرف: ${t.performingArtsType}`);
+    } else {
+      if (t.performingArtsType) specDetails.push(`الفنون الأدائية: ${t.performingArtsType}`);
+      if (t.handicraftsType) specDetails.push(`الحرف اليدوية: ${t.handicraftsType}`);
+    }
+    if (t.otherSpecialty) specDetails.push(`أخرى: ${t.otherSpecialty}`);
+    if (t.specificSpecialty) specDetails.push(t.specificSpecialty);
+    const domainList = Array.isArray(t.specialties) && t.specialties.length ? t.specialties.join('، ') : '—';
     return `
       <tr>
         <td>${idx + 1}</td>
-        <td><strong>${esc(t.fullName || '—')}</strong>${t.specificSpecialty ? `<div class="sub">${esc(t.specificSpecialty)}</div>` : ''}</td>
+        <td><strong>${esc(t.fullName || '—')}</strong></td>
         <td dir="ltr">${esc(t.phone || '—')}</td>
         <td dir="ltr">${esc(t.email || '—')}</td>
-        <td>${esc(formatTrainerSpecsText(t))}</td>
+        <td>
+          <div><strong>${esc(domainList)}</strong></div>
+          ${specDetails.length ? `<div class="sub">${specDetails.map(d => esc(d)).join('<br>')}</div>` : ''}
+        </td>
         <td>${t.hasTrainingExperience ? 'نعم' : 'لا'}</td>
         <td dir="ltr">${fmtTrainerDateTime(t.createdAt)}</td>
         <td><span class="st">${esc(st)}</span></td>
@@ -4420,7 +4463,7 @@ function exportTrainersListPdf(list, { title, filterNote }) {
           <th>الاسم الكامل</th>
           <th>رقم الجوال</th>
           <th>البريد الإلكتروني</th>
-          <th>التخصصات</th>
+          <th>المجالات والتخصصات</th>
           <th>الخبرة</th>
           <th>تاريخ التسجيل</th>
           <th>الحالة</th>
@@ -4503,9 +4546,15 @@ function exportSingleTrainerPdf(t) {
       <div class="grid">
         <div class="item"><div class="lbl">المؤهل العلمي</div><div class="val">${esc(t.qualification || '—')}</div></div>
         <div class="item"><div class="lbl">هل سبق له تقديم ورش تدريبية؟</div><div class="val">${t.hasTrainingExperience ? 'نعم' : 'لا'}</div></div>
-        <div class="item full"><div class="lbl">التخصصات المختارة</div><div class="val">${esc(formatTrainerSpecsText(t))}</div></div>
+        <div class="item full"><div class="lbl">المجالات المختارة</div><div class="val">${esc(Array.isArray(t.specialties) && t.specialties.length ? t.specialties.join('، ') : '—')}</div></div>
+        ${t.performingArtsType && t.handicraftsType && t.performingArtsType === t.handicraftsType
+          ? `<div class="item full"><div class="lbl">الفنون والحرف التي يقدمها</div><div class="val">${esc(t.performingArtsType)}</div></div>`
+          : `
+            ${t.performingArtsType ? `<div class="item full"><div class="lbl">نوع الفنون الأدائية</div><div class="val">${esc(t.performingArtsType)}</div></div>` : ''}
+            ${t.handicraftsType ? `<div class="item full"><div class="lbl">نوع الحرف اليدوية</div><div class="val">${esc(t.handicraftsType)}</div></div>` : ''}
+          `}
         ${t.otherSpecialty ? `<div class="item"><div class="lbl">التخصص الآخر</div><div class="val">${esc(t.otherSpecialty)}</div></div>` : ''}
-        <div class="item"><div class="lbl">التخصص الدقيق</div><div class="val">${esc(t.specificSpecialty || '—')}</div></div>
+        ${t.specificSpecialty ? `<div class="item"><div class="lbl">التخصص الدقيق</div><div class="val">${esc(t.specificSpecialty)}</div></div>` : ''}
         <div class="item full"><div class="lbl">السيرة الذاتية والمرفقات</div><div class="val">${t.cvChunks > 0 ? esc(t.cvName || 'مرفق PDF') : 'لم يُرفق ملف'}</div></div>
       </div>
 

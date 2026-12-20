@@ -48,6 +48,7 @@
     <!-- Font Awesome 6 -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
     <link rel="stylesheet" href="../design-system.css">
+    <link rel="stylesheet" href="../news.css">
     <link rel="stylesheet" href="../news-article.css">
     <link rel="stylesheet" href="../maintenance.css">
     <script>document.documentElement.className+=" mnt-checking";window.__mntFailsafe=setTimeout(function(){document.documentElement.classList.remove("mnt-checking");},3500);</script>
@@ -189,132 +190,39 @@
         </div>
     </aside>
 
-<div class="site-wrapper">
-    <!-- ════════════════════════════════════════
-         LOADING STATE
-    ════════════════════════════════════════ -->
-    <div id="loadingState">
-        <i class="fas fa-spinner fa-spin loading-icon" aria-hidden="true"></i>
-        <p>جارٍ تحميل الخبر…</p>
+<main class="site-wrapper news-page">
+    <nav class="news-path" aria-label="مسار الصفحة">
+        <a href="/">الرئيسية</a><span aria-hidden="true">/</span>
+        <a href="/news/">الأخبار</a>
+    </nav>
+    <p id="loadingState" role="status">جارٍ تحميل الخبر…</p>
+    <div id="errorState" hidden>
+        <h1>لم يتم العثور على الخبر</h1>
+        <a href="/news/">العودة إلى قائمة الأخبار</a>
     </div>
-
-    <!-- ════════════════════════════════════════
-         ERROR STATE
-    ════════════════════════════════════════ -->
-    <div id="errorState">
-        <i class="fas fa-newspaper" aria-hidden="true"></i>
-        <h2>لم يتمّ العثور على الخبر</h2>
-        <p>قد يكون الخبر قد حُذف أو الرابط غير صحيح.</p>
-        <a href="/news/">
-            <i class="fas fa-arrow-right" aria-hidden="true"></i>
-            العودة إلى قائمة الأخبار
-        </a>
-    </div>
-
-    <!-- ════════════════════════════════════════
-         ARTICLE CONTENT
-    ════════════════════════════════════════ -->
-    <article id="articleContent" aria-label="مقالة إخبارية">
-
-        <!-- ── BREADCRUMB ── -->
-        <nav class="article-breadcrumb" aria-label="مسار التنقل">
-            <a href="/news/">
-                <i class="fas fa-arrow-right" style="font-size:0.55rem;" aria-hidden="true"></i>
-                الأخبار
-            </a>
-            <div class="article-breadcrumb-sep" aria-hidden="true"></div>
-            <span class="article-breadcrumb-current" id="breadcrumbTitle">…</span>
-        </nav>
-
-        <!-- ── ARTICLE HEADER ── -->
-        <header class="article-header" data-reveal="up">
-
-            <!-- Eyebrow with category badge -->
-            <div class="article-eyebrow-row">
-                <div class="article-eyebrow-line"></div>
-                <span class="article-category-badge" id="articleCategory">خبر</span>
-                <div class="article-eyebrow-line rev"></div>
-            </div>
-
-            <!-- Meta: date -->
-            <div class="article-meta-row">
-                <span class="article-date" id="articleDate"></span>
-            </div>
-
-            <!-- Title -->
-            <h1 class="article-title" id="articleTitle">…</h1>
-
-            <!-- Lead / excerpt -->
-            <p class="article-lead" id="articleExcerpt"></p>
-
-            <!-- Ornamental rule -->
-            <div class="article-header-ornament" aria-hidden="true">
-                <div class="ornament-line"></div>
-                <div class="ornament-dot"></div>
-                <div class="ornament-diamond"></div>
-                <div class="ornament-dot"></div>
-                <div class="ornament-line rev"></div>
-            </div>
-
+    <article id="articleContent" hidden>
+        <header>
+            <h1 id="articleTitle"></h1>
+            <div class="news-meta"><span id="articleDate"></span><span class="news-category" id="articleCategory"></span></div>
         </header>
-
-        <!-- ── FEATURED IMAGE (first image) ── -->
-        <div class="article-hero-img-wrap" id="heroWrap" data-reveal="fade" style="display:none;">
-            <img
-                id="heroImg"
-                class="article-hero-img"
-                src=""
-                alt=""
-                loading="eager"
-            >
-        </div>
-
-        <!-- ── ARTICLE BODY ── -->
-        <div class="article-body-wrap" data-reveal="up">
-            <!-- Body text -->
-            <div class="article-body" id="articleBody"></div>
-
-            <!-- Multi-image gallery (images 2+) -->
-            <div class="article-gallery" id="galleryWrap" style="display:none;">
-                <div class="gallery-header">
-                    <span class="gallery-title">معرض الصور</span>
-                    <div class="gallery-rule" aria-hidden="true"></div>
-                </div>
-                <div class="gallery-grid" id="galleryGrid"></div>
+        <div class="article-layout">
+            <div class="article-copy">
+                <p id="articleExcerpt"></p>
+                <div id="articleBody"></div>
+                <a id="ctaBtn" target="_blank" rel="noopener noreferrer" hidden></a>
             </div>
-
-            <!-- Optional CTA button -->
-            <div class="article-cta-wrap" id="ctaWrap" style="display:none;">
-                <a href="#" id="ctaBtn" class="article-cta-btn" target="_blank" rel="noopener noreferrer">
-                    <span id="ctaBtnText">اقرأ المزيد</span>
-                    <i class="fas fa-external-link-alt" aria-hidden="true"></i>
-                </a>
-            </div>
+            <section id="articleMedia" aria-label="صور الخبر" hidden>
+                <button id="heroWrap" aria-label="تكبير الصورة" aria-haspopup="dialog">
+                    <img id="heroImg" alt="">
+                    <span>تكبير الصورة</span>
+                </button>
+                <div id="galleryGrid"></div>
+            </section>
         </div>
-
-        <!-- ── ARTICLE FOOTER ── -->
-        <div class="article-footer-divider" aria-hidden="true">
-            <div class="article-footer-divider-line"></div>
-            <div class="article-footer-divider-ornament">
-                <span style="width:3px;height:3px;border-radius:50%;background:rgba(192,154,98,0.4);"></span>
-                <span style="width:7px;height:7px;background:#c09a62;transform:rotate(45deg);"></span>
-                <span style="width:3px;height:3px;border-radius:50%;background:rgba(192,154,98,0.4);"></span>
-            </div>
-            <div class="article-footer-divider-line rev"></div>
-        </div>
-
-        <div class="article-back-row">
-            <a href="/news/" class="article-back-link">
-                <i class="fas fa-arrow-right" style="font-size:0.72rem;" aria-hidden="true"></i>
-                العودة إلى قائمة الأخبار
-            </a>
-        </div>
-
+        <a class="back-link" href="/news/">العودة إلى قائمة الأخبار</a>
     </article>
+</main>
 
-    <!-- ════════════════════════════════════════
-         FOOTER
-    ════════════════════════════════════════ -->
     <!-- ════════ FOOTER (black) — جمعية إرث وحضارة ════════ -->
 <style>
   .ehf { position:relative; background:#111111; color:#d8d4cc; margin-top:5rem; direction:rtl;
@@ -429,32 +337,21 @@
 })();
 </script>
 
-</div><!-- /.site-wrapper -->
-
-<!-- ════════════════════════════════════════
-     LIGHTBOX
-════════════════════════════════════════ -->
-<div class="lightbox-overlay" id="lightboxOverlay" role="dialog" aria-modal="true" aria-label="معرض الصور الموسّع">
-    <div class="lightbox-img-wrap">
-        <button class="lightbox-close" id="lightboxClose" aria-label="إغلاق">
-            <i class="fas fa-times" aria-hidden="true"></i>
-        </button>
-        <img id="lightboxImg" src="" alt="صورة موسّعة">
-        <button class="lightbox-nav lightbox-prev" id="lightboxPrev" aria-label="الصورة السابقة">
-            <i class="fas fa-chevron-right" aria-hidden="true"></i>
-        </button>
-        <button class="lightbox-nav lightbox-next" id="lightboxNext" aria-label="الصورة التالية">
-            <i class="fas fa-chevron-left" aria-hidden="true"></i>
-        </button>
-        <div class="lightbox-counter" id="lightboxCounter"></div>
+<dialog id="lightboxOverlay" aria-label="صور الخبر">
+    <button id="lightboxClose" aria-label="إغلاق">×</button>
+    <img id="lightboxImg" alt="">
+    <div class="lightbox-controls">
+        <button id="lightboxPrev" aria-label="الصورة السابقة">→</button>
+        <span id="lightboxCounter" dir="ltr" role="status"></span>
+        <button id="lightboxNext" aria-label="الصورة التالية">←</button>
     </div>
-</div>
+</dialog>
 
-<!-- ══ Unified Navigation Drawer ══ -->
 <script src="../nav-drawer.js" defer></script>
 
 <!-- Firebase: Load article from Firestore -->
 <script type="module">
+import { newsImages, newsDate } from '/news/shared.js';
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
     getFirestore, doc, getDoc
@@ -472,209 +369,97 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const db  = getFirestore(app);
 
-/* ── Helpers ── */
-function esc(s) {
-    return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-}
+const $ = id => document.getElementById(id);
+const viewer = $('lightboxOverlay');
+const grid = $('galleryGrid');
+let images = [];
+let current = 0;
 
-function fmtDate(ts) {
-    if (!ts) return '';
-    const d = ts.toDate ? ts.toDate() : (ts.seconds ? new Date(ts.seconds * 1000) : new Date(ts));
-    return d.toLocaleDateString('ar-SA', { year: 'numeric', month: 'long', day: 'numeric' });
-}
-
-/* Convert plain text body to paragraphs */
-function textToParagraphs(text) {
-    if (!text) return '<p></p>';
-    return text
-        .split(/\n\n+/)
-        .map(p => p.trim())
-        .filter(Boolean)
-        .map(p => `<p>${esc(p).replace(/\n/g, '<br>')}</p>`)
-        .join('');
-}
-
-/* Show/hide states */
-function showLoading()  { document.getElementById('loadingState').style.display  = 'block';  document.getElementById('errorState').style.display    = 'none';  document.getElementById('articleContent').style.display = 'none'; }
-function showError()    { document.getElementById('loadingState').style.display  = 'none';   document.getElementById('errorState').style.display    = 'block'; document.getElementById('articleContent').style.display = 'none'; }
-function showArticle()  { document.getElementById('loadingState').style.display  = 'none';   document.getElementById('errorState').style.display    = 'none';  document.getElementById('articleContent').style.display = 'block'; }
-
-/* ── LIGHTBOX ── */
-let lightboxImages = [];
-let lightboxIndex  = 0;
-
-function openLightbox(images, idx) {
-    lightboxImages = images;
-    lightboxIndex  = idx;
-    renderLightbox();
-    document.getElementById('lightboxOverlay').classList.add('open');
-    document.body.style.overflow = 'hidden';
-}
-
-function closeLightbox() {
-    document.getElementById('lightboxOverlay').classList.remove('open');
-    document.body.style.overflow = '';
-}
-
-function renderLightbox() {
-    const img = document.getElementById('lightboxImg');
-    const counter = document.getElementById('lightboxCounter');
-    img.src = lightboxImages[lightboxIndex];
-    img.alt = `صورة ${lightboxIndex + 1} من ${lightboxImages.length}`;
-    counter.textContent = lightboxImages.length > 1
-        ? `${lightboxIndex + 1} / ${lightboxImages.length}`
-        : '';
-    document.getElementById('lightboxPrev').style.display = lightboxImages.length > 1 ? 'flex' : 'none';
-    document.getElementById('lightboxNext').style.display = lightboxImages.length > 1 ? 'flex' : 'none';
-}
-
-document.getElementById('lightboxClose').addEventListener('click', closeLightbox);
-document.getElementById('lightboxOverlay').addEventListener('click', (e) => {
-    if (e.target === document.getElementById('lightboxOverlay')) closeLightbox();
-});
-document.getElementById('lightboxPrev').addEventListener('click', () => {
-    lightboxIndex = (lightboxIndex - 1 + lightboxImages.length) % lightboxImages.length;
-    renderLightbox();
-});
-document.getElementById('lightboxNext').addEventListener('click', () => {
-    lightboxIndex = (lightboxIndex + 1) % lightboxImages.length;
-    renderLightbox();
-});
-document.addEventListener('keydown', (e) => {
-    const lb = document.getElementById('lightboxOverlay');
-    if (!lb.classList.contains('open')) return;
-    if (e.key === 'Escape') closeLightbox();
-    if (e.key === 'ArrowRight' || e.key === 'ArrowUp')   { lightboxIndex = (lightboxIndex - 1 + lightboxImages.length) % lightboxImages.length; renderLightbox(); }
-    if (e.key === 'ArrowLeft'  || e.key === 'ArrowDown') { lightboxIndex = (lightboxIndex + 1) % lightboxImages.length; renderLightbox(); }
-});
-
-/* ── BUILD GALLERY ── */
-function buildGallery(images) {
-    if (!images || images.length <= 1) return;
-
-    // Gallery images = images from index 1 onward
-    const galleryImgs = images.slice(1);
-    if (!galleryImgs.length) return;
-
-    const grid = document.getElementById('galleryGrid');
-    const wrap = document.getElementById('galleryWrap');
-
-    // Determine grid class
-    const n = galleryImgs.length;
-    let cls = 'gallery-grid ';
-    if      (n === 1) cls += 'count-1';
-    else if (n === 2) cls += 'count-2';
-    else if (n === 3) cls += 'count-3';
-    else if (n === 4) cls += 'count-4';
-    else              cls += 'count-multi';
-
-    grid.className = cls;
-
-    grid.innerHTML = galleryImgs.map((src, i) => `
-        <div class="gallery-item" data-gallery-idx="${i + 1}" role="button" tabindex="0" aria-label="فتح الصورة ${i + 2}">
-            <img src="${esc(src)}" alt="صورة ${i + 2}" loading="lazy">
-            <div class="gallery-item-overlay" aria-hidden="true"></div>
-        </div>
-    `).join('');
-
-    // Bind click for lightbox (uses all images including hero)
-    grid.querySelectorAll('.gallery-item').forEach(item => {
-        const clickHandler = () => {
-            openLightbox(images, parseInt(item.dataset.galleryIdx));
-        };
-        item.addEventListener('click', clickHandler);
-        item.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') clickHandler(); });
+function selectImage(index) {
+    current = (index + images.length) % images.length;
+    $('heroImg').src = images[current];
+    $('heroImg').alt = $('articleTitle').textContent;
+    $('lightboxCounter').textContent = (current + 1) + ' / ' + images.length;
+    if (viewer.open) $('lightboxImg').src = images[current];
+    Array.from(grid.children).forEach((thumb, i) => {
+        thumb.setAttribute('aria-pressed', i === current);
     });
-
-    wrap.style.display = 'block';
 }
 
-/* ── MAIN LOAD ── */
+function buildGallery() {
+    grid.replaceChildren();
+    $('articleMedia').hidden = !images.length;
+    if (!images.length) return;
+    $('lightboxPrev').hidden = $('lightboxNext').hidden = images.length < 2;
+    if (images.length > 1) {
+        images.forEach((src, index) => {
+            const thumb = document.createElement('button');
+            thumb.setAttribute('aria-label', 'عرض الصورة ' + (index + 1));
+            const img = document.createElement('img');
+            img.alt = '';
+            img.src = src;
+            thumb.append(img);
+            thumb.addEventListener('click', () => selectImage(index));
+            grid.append(thumb);
+        });
+    }
+    selectImage(Math.min(current, images.length - 1));
+}
+
+$('heroImg').addEventListener('error', () => {
+    images.splice(current, 1);
+    if (!images.length) viewer.close();
+    buildGallery();
+});
+$('heroWrap').addEventListener('click', () => {
+    viewer.showModal();
+    $('lightboxImg').src = images[current];
+});
+$('lightboxClose').addEventListener('click', () => viewer.close());
+viewer.addEventListener('click', event => {
+    if (event.target === viewer) viewer.close();
+});
+$('lightboxPrev').addEventListener('click', () => selectImage(current - 1));
+$('lightboxNext').addEventListener('click', () => selectImage(current + 1));
+viewer.addEventListener('keydown', event => {
+    if (['ArrowRight', 'ArrowUp', 'ArrowLeft', 'ArrowDown'].includes(event.key)) {
+        event.preventDefault();
+        selectImage(current + (['ArrowRight', 'ArrowUp'].includes(event.key) ? -1 : 1));
+    }
+});
+
 async function loadArticle() {
-    showLoading();
-
-    // Get ID from URL
-    const params = new URLSearchParams(window.location.search);
-    const id = params.get('id');
-    if (!id) { showError(); return; }
-
+    const id = new URLSearchParams(location.search).get('id');
     try {
-        const docSnap = await getDoc(doc(db, 'news', id));
-        if (!docSnap.exists()) { showError(); return; }
-
-        const data = docSnap.data();
-
-        // ── Update page <title> and <meta description> ──
-        document.title = `${data.title || 'خبر'} | جمعية إرث وحضارة بالقريات`;
-        const metaDesc = document.querySelector('meta[name="description"]');
-        if (metaDesc) metaDesc.content = data.excerpt || '';
-
-        // ── Breadcrumb ──
-        document.getElementById('breadcrumbTitle').textContent = data.title || '';
-
-        // ── Header ──
-        document.getElementById('articleCategory').textContent = data.category || 'خبر';
-        document.getElementById('articleDate').textContent = fmtDate(data.date || data.createdAt);
-        document.getElementById('articleTitle').textContent = data.title || '';
-        document.getElementById('articleExcerpt').textContent = data.excerpt || '';
-
-        // ── Hero image (first image) ──
-        const images = Array.isArray(data.images) ? data.images.filter(Boolean) : [];
-        if (images.length) {
-            const heroWrap = document.getElementById('heroWrap');
-            const heroImg  = document.getElementById('heroImg');
-            heroImg.src = images[0];
-            heroImg.alt = data.title || '';
-            heroWrap.style.display = 'block';
-
-            // Hero click opens lightbox at index 0
-            heroWrap.style.cursor = 'zoom-in';
-            heroWrap.addEventListener('click', () => openLightbox(images, 0));
-        }
-
-        // ── Body ──
-        const bodyEl = document.getElementById('articleBody');
-        if (data.body) {
-            bodyEl.innerHTML = textToParagraphs(data.body);
-        } else {
-            bodyEl.style.display = 'none';
-        }
-
-        // ── Gallery (images index 1+) ──
-        buildGallery(images);
-
-        // ── CTA Button ──
+        const snap = id && await getDoc(doc(db, 'news', id));
+        if (!snap || !snap.exists()) return;
+        const data = snap.data();
+        const title = data.title || 'خبر';
+        document.title = title + ' | جمعية إرث وحضارة بالقريات';
+        document.querySelector('meta[name="description"]').content = data.excerpt || '';
+        $('articleTitle').textContent = title;
+        $('articleCategory').textContent = data.category || '';
+        $('articleDate').textContent = newsDate(data.date || data.createdAt);
+        const body = (data.body || data.content || '').trim();
+        const excerpt = (data.excerpt || '').trim();
+        $('articleExcerpt').textContent = body.startsWith(excerpt) ? '' : excerpt;
+        $('articleBody').textContent = body;
         if (data.btnUrl) {
-            const ctaWrap = document.getElementById('ctaWrap');
-            const ctaBtn  = document.getElementById('ctaBtn');
-            const ctaText = document.getElementById('ctaBtnText');
-            ctaBtn.href = data.btnUrl;
-            ctaText.textContent = data.btnText || 'اقرأ المزيد';
-            ctaWrap.style.display = 'block';
+            const link = $('ctaBtn');
+            link.href = data.btnUrl;
+            link.textContent = data.btnText || 'اقرأ المزيد';
+            link.hidden = !['https:', 'http:'].includes(link.protocol);
         }
-
-        // ── Show article ──
-        showArticle();
-
-        // ── Trigger scroll reveals ──
-        if (window.IntersectionObserver) {
-            const targets = document.querySelectorAll('[data-reveal]');
-            const io = new IntersectionObserver((entries) => {
-                entries.forEach(e => {
-                    if (e.isIntersecting) {
-                        e.target.classList.add('revealed');
-                        io.unobserve(e.target);
-                    }
-                });
-            }, { threshold: 0.06, rootMargin: '0px 0px -30px 0px' });
-            targets.forEach(el => io.observe(el));
-        } else {
-            document.querySelectorAll('[data-reveal]').forEach(el => el.classList.add('revealed'));
-        }
-
-    } catch (err) {
-        console.error('Article load error:', err);
-        showError();
+        document.querySelector('.article-copy').hidden = !body && !excerpt && $('ctaBtn').hidden;
+        images = newsImages(data);
+        buildGallery();
+        $('articleContent').hidden = false;
+    } catch (error) {
+        console.warn('Article load error:', error);
+        $('errorState').querySelector('h1').textContent = 'تعذّر تحميل الخبر';
+    } finally {
+        $('loadingState').hidden = true;
+        $('errorState').hidden = !$('articleContent').hidden;
     }
 }
 

@@ -368,13 +368,15 @@ service cloud.firestore {
       allow create: if id.size() >= 6 && id.size() <= 64
         && request.resource.data.keys().hasAll([
           'fullName', 'phone', 'birthDate', 'email', 'qualification',
-          'specialties', 'otherSpecialty', 'specificSpecialty',
+          'specialties', 'performingArtsType', 'handicraftsType',
+          'otherSpecialty', 'specificSpecialty',
           'hasTrainingExperience', 'notes', 'cvName', 'cvSize', 'cvChunks',
           'status', 'createdAt'
         ])
         && request.resource.data.keys().hasOnly([
           'fullName', 'phone', 'birthDate', 'email', 'qualification',
-          'specialties', 'otherSpecialty', 'specificSpecialty',
+          'specialties', 'performingArtsType', 'handicraftsType',
+          'otherSpecialty', 'specificSpecialty',
           'hasTrainingExperience', 'notes', 'cvName', 'cvSize', 'cvChunks',
           'status', 'createdAt'
         ])
@@ -393,7 +395,16 @@ service cloud.firestore {
         && request.resource.data.qualification.size() <= 60
         && request.resource.data.specialties is list
         && request.resource.data.specialties.size() >= 1
-        && request.resource.data.specialties.size() <= 15
+        && request.resource.data.specialties.size() <= 2
+        && request.resource.data.specialties.hasOnly(['الفنون الأدائية', 'الحرف اليدوية'])
+        && request.resource.data.performingArtsType is string
+        && request.resource.data.performingArtsType.size() <= 200
+        && (!('الفنون الأدائية' in request.resource.data.specialties) || request.resource.data.performingArtsType.size() >= 2)
+        && ('الفنون الأدائية' in request.resource.data.specialties || request.resource.data.performingArtsType == '')
+        && request.resource.data.handicraftsType is string
+        && request.resource.data.handicraftsType.size() <= 200
+        && (!('الحرف اليدوية' in request.resource.data.specialties) || request.resource.data.handicraftsType.size() >= 2)
+        && ('الحرف اليدوية' in request.resource.data.specialties || request.resource.data.handicraftsType == '')
         && request.resource.data.otherSpecialty is string
         && request.resource.data.otherSpecialty.size() <= 120
         && request.resource.data.specificSpecialty is string

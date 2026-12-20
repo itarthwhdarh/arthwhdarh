@@ -155,7 +155,7 @@
                     <div class="nav-drawer-accordion-panel" id="navGroupAbout" aria-hidden="true">
                         <div class="nav-drawer-accordion-inner">
                             <ul class="nav-drawer-sublist">
-                                <li class="nav-drawer-subitem"><a href="/board/" class="nav-drawer-sublink active">مجلس الإدارة</a></li>
+                                <li class="nav-drawer-subitem"><a href="/board/" class="nav-drawer-sublink active" aria-current="page">مجلس الإدارة</a></li>
                                 <li class="nav-drawer-subitem"><a href="/reports/" class="nav-drawer-sublink">الحوكمة</a></li>
                                 <li class="nav-drawer-subitem"><a href="/careers/" class="nav-drawer-sublink">اعمل معنا</a></li>
                             </ul>
@@ -188,229 +188,61 @@
         </div>
     </aside>
 
-<div class="site-wrapper">
-    <!-- ══════════════════════════════════════
-         PAGE INTRO
-    ══════════════════════════════════════ -->
-    <section class="board-intro" aria-label="مقدمة مجلس الإدارة">
-
-        <div class="intro-eyebrow" data-reveal="fade">
-            <span class="intro-eyebrow-text">Board of Directors · مجلس الإدارة</span>
-            <div class="intro-eyebrow-line"></div>
-            <div class="intro-eyebrow-dot"></div>
+<main class="site-wrapper board-page">
+    <nav class="board-path" aria-label="مسار الصفحة">
+        <a href="/">الرئيسية</a>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">مجلس الإدارة</span>
+    </nav>
+    <header class="board-heading">
+        <h1>مجلس الإدارة</h1>
+        <div class="board-term">
+            <p>الدورة الحالية</p>
+            <time datetime="2026-02-08">٨ فبراير ٢٠٢٦</time>
+            إلى
+            <time datetime="2028-01-29">٢٩ يناير ٢٠٢٨</time>
         </div>
+    </header>
 
-        <h1 class="board-intro-title" data-reveal="up">مجلس الإدارة</h1>
-
-        <p class="board-intro-desc" data-reveal="up">
-            يضم مجلس الإدارة نخبة من الكفاءات الوطنية التي تسهم في دعم مسيرة الجمعية وتعزيز رسالتها الثقافية والمجتمعية.
-        </p>
-
-    </section>
-
-
-    <!-- ══════════════════════════════════════
-         ديوان الإدارة — COUNCIL PANEL
-         Firebase dynamic (chairmanContainer + membersContainer)
-    ══════════════════════════════════════ -->
-    <section class="council-panel" aria-label="مجلس الإدارة">
-
-        <!-- ─── رئيس مجلس الإدارة ─── -->
-        <div id="chairmanContainer">
-            <div class="chairman-medallion" data-reveal="up">
-                <div class="ch-badge">
-                    <span class="ch-badge-dot"></span>
-                    <span class="ch-badge-text">Chairman · رئيس مجلس الإدارة</span>
-                    <span class="ch-badge-dot"></span>
-                </div>
-                <div class="ch-rings">
-                    <div class="ch-portrait">
-                        <img src="../assets/صور اعضاء الادارة/محمد المحارب.jpeg"
-                             alt="محمد حمد المحارب — رئيس مجلس الإدارة"
-                             loading="lazy">
-                        <div class="circle-ph"><i class="fas fa-user"></i></div>
-                    </div>
-                </div>
-                <div class="ch-info">
-                    <h2 class="ch-name" id="chairman-name">محمد حمد المحارب</h2>
-                    <div class="ch-role-line">
-                        <div class="ch-role-dash"></div>
-                        <span class="ch-role-ar">رئيس مجلس الإدارة</span>
-                        <div class="ch-role-dash"></div>
-                    </div>
-                </div>
+    <ul class="board-roster" id="membersContainer" aria-label="أعضاء مجلس الإدارة" role="list">
+        <li>
+            <img src="../assets/صور اعضاء الادارة/محمد المحارب.jpeg" alt="">
+            <div>
+                <h2>محمد حمد المحارب</h2>
+                <p>رئيس مجلس الإدارة</p>
             </div>
-        </div>
-
-        <!-- ─── فاصل زخرفي ─── -->
-        <div class="council-divider" data-reveal="fade">
-            <div class="cdiv-line"></div>
-            <div class="cdiv-center">
-                <div class="cdiv-diamond sm"></div>
-                <div class="cdiv-diamond"></div>
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                    <circle cx="8" cy="8" r="6.5" stroke="var(--c-gold-line)" stroke-width="1"/>
-                    <circle cx="8" cy="8" r="2.5" fill="var(--c-gold-line)"/>
-                </svg>
-                <div class="cdiv-diamond"></div>
-                <div class="cdiv-diamond sm"></div>
+        </li>
+        <li>
+            <img src="../assets/صور اعضاء الادارة/محمد يوسف الشمري.png" alt="">
+            <div>
+                <h2>محمد يوسف الشمري</h2>
+                <p>نائب رئيس مجلس الإدارة</p>
             </div>
-            <div class="cdiv-line r"></div>
-        </div>
-
-        <!-- ─── نائب رئيس مجلس الإدارة ─── -->
-        <div id="viceContainer">
-            <div class="vice-medallion" data-reveal="up">
-                <div class="vice-badge">
-                    <span class="vice-badge-dot"></span>
-                    <span class="vice-badge-text">Vice Chairman · نائب الرئيس</span>
-                    <span class="vice-badge-dot"></span>
-                </div>
-                <div class="vice-rings">
-                    <div class="vice-portrait">
-                        <img src="../assets/صور اعضاء الادارة/محمد يوسف الشمري.png" alt="محمد يوسف الشمري — نائب رئيس مجلس الإدارة" loading="lazy">
-                        <div class="circle-ph"><i class="fas fa-user"></i></div>
-                    </div>
-                </div>
-                <div class="vice-info">
-                    <h2 class="vice-name">محمد يوسف الشمري</h2>
-                    <div class="vice-role-line">
-                        <div class="vice-role-dash"></div>
-                        <span class="vice-role-ar">نائب رئيس مجلس الإدارة</span>
-                        <div class="vice-role-dash"></div>
-                    </div>
-                </div>
+        </li>
+        <li>
+            <img src="../assets/صور اعضاء الادارة/سلطان عبدالرحمن الجباب.png" alt="">
+            <div>
+                <h2>سلطان عبدالرحمن الجباب</h2>
+                <p>عضو مجلس إدارة</p>
             </div>
-        </div>
-
-        <!-- ─── فاصل زخرفي ─── -->
-        <div class="council-divider" data-reveal="fade">
-            <div class="cdiv-line"></div>
-            <div class="cdiv-center">
-                <div class="cdiv-diamond sm"></div>
-                <div class="cdiv-diamond"></div>
-                <div class="cdiv-diamond sm"></div>
+        </li>
+        <li>
+            <img src="../assets/صور اعضاء الادارة/حمده العنزي.png" alt="">
+            <div>
+                <h2>حمده بواع العنزي</h2>
+                <p>عضو مجلس إدارة</p>
             </div>
-            <div class="cdiv-line r"></div>
-        </div>
-
-        <!-- ─── صف الشرف — أعضاء المجلس ─── -->
-        <div class="members-assembly" id="membersContainer">
-            <div class="member-medallion" data-reveal="up">
-                <div class="mem-portrait-wrap">
-                    <div class="mem-portrait">
-                        <img src="../assets/صور اعضاء الادارة/سلطان عبدالرحمن الجباب.png" alt="سلطان عبدالرحمن الجباب" loading="lazy">
-                        <div class="circle-ph"><i class="fas fa-user"></i></div>
-                    </div>
-                    <span class="mem-num">٠١</span>
-                </div>
-                <div class="mem-name">سلطان عبدالرحمن الجباب</div>
-                <div class="mem-role">عضو مجلس إدارة</div>
+        </li>
+        <li>
+            <img src="../assets/صور اعضاء الادارة/عبدالله مسير البلعاسي.png" alt="">
+            <div>
+                <h2>عبدالله مسير البلعاسي</h2>
+                <p>عضو مجلس إدارة</p>
             </div>
-            <div class="member-medallion" data-reveal="up">
-                <div class="mem-portrait-wrap">
-                    <div class="mem-portrait">
-                        <img src="../assets/صور اعضاء الادارة/حمده العنزي.png" alt="حمده بواع العنزي" loading="lazy">
-                        <div class="circle-ph"><i class="fas fa-user"></i></div>
-                    </div>
-                    <span class="mem-num">٠٢</span>
-                </div>
-                <div class="mem-name">حمده بواع العنزي</div>
-                <div class="mem-role">عضو مجلس إدارة</div>
-            </div>
-            <div class="member-medallion" data-reveal="up">
-                <div class="mem-portrait-wrap">
-                    <div class="mem-portrait">
-                        <img src="../assets/صور اعضاء الادارة/عبدالله مسير البلعاسي.png" alt="عبدالله مسير البلعاسي" loading="lazy">
-                        <div class="circle-ph"><i class="fas fa-user"></i></div>
-                    </div>
-                    <span class="mem-num">٠٣</span>
-                </div>
-                <div class="mem-name">عبدالله مسير البلعاسي</div>
-                <div class="mem-role">عضو مجلس إدارة</div>
-            </div>
-        </div>
+        </li>
+    </ul>
+</main>
 
-    </section>
-
-
-    <!-- ══════════════════════════════════════
-         BOARD TERM — مدة مجلس الإدارة
-    ══════════════════════════════════════ -->
-    <section class="term-section" aria-label="مدة مجلس الإدارة">
-        <div class="section-rule" data-reveal="fade">
-            <span class="sr-text">Board Term · مدة المجلس</span>
-            <div class="sr-diamond"></div>
-            <div class="sr-line"></div>
-        </div>
-
-        <div class="term-card" data-reveal="up">
-            <div class="term-head">
-                <i class="fas fa-calendar-check" aria-hidden="true"></i>
-                <span class="term-head-text">مدة الدورة الحالية لمجلس الإدارة</span>
-            </div>
-
-            <div class="term-timeline">
-                <div class="term-node">
-                    <span class="term-node-badge">بداية الدورة</span>
-                    <span class="term-node-date" aria-label="2026-02-08">
-                        <span class="td-num" data-target="2026">2026</span><span class="td-sep">-</span><span class="td-num" data-target="2" data-pad="2">02</span><span class="td-sep">-</span><span class="td-num" data-target="8" data-pad="2">08</span>
-                    </span>
-                    <span class="term-node-greg">٨ فبراير ٢٠٢٦</span>
-                    <span class="term-node-dot pulse"></span>
-                </div>
-
-                <div class="term-track" aria-hidden="true"></div>
-
-                <div class="term-node">
-                    <span class="term-node-badge">نهاية الدورة</span>
-                    <span class="term-node-date" aria-label="2028-01-29">
-                        <span class="td-num" data-target="2028">2028</span><span class="td-sep">-</span><span class="td-num" data-target="1" data-pad="2">01</span><span class="td-sep">-</span><span class="td-num" data-target="29" data-pad="2">29</span>
-                    </span>
-                    <span class="term-node-greg">٢٩ يناير ٢٠٢٨</span>
-                    <span class="term-node-dot"></span>
-                </div>
-            </div>
-
-            <div class="term-duration">
-                <span class="term-duration-chip">
-                    <i class="fas fa-hourglass-half" aria-hidden="true"></i>
-                    مدة الدورة : ثلاث سنوات
-                </span>
-            </div>
-        </div>
-    </section>
-
-
-    <!-- ══════════════════════════════════════
-         CLOSING
-    ══════════════════════════════════════ -->
-    <section class="board-closing" aria-label="ختام">
-
-        <div class="closing-ornament" data-reveal="fade">
-            <div class="closing-line"></div>
-            <svg width="22" height="22" viewBox="0 0 22 22" fill="none" aria-hidden="true">
-                <rect x="9.5" y="0" width="3" height="22" rx="1.5" fill="var(--c-gold-pale)"/>
-                <rect x="0" y="9.5" width="22" height="3" rx="1.5" fill="var(--c-gold-pale)"/>
-                <circle cx="11" cy="11" r="5" stroke="var(--c-gold)" stroke-width="1.2"/>
-            </svg>
-            <div class="closing-line r"></div>
-
-        </div>
-
-
-
-        <a href="/" class="back-btn" data-reveal="fade">
-            <i class="fas fa-arrow-left" aria-hidden="true"></i>
-            العودة إلى الرئيسية
-        </a>
-
-    </section>
-
-
-    <!-- ══════════════════════════════════════
-         FOOTER
-    ══════════════════════════════════════ -->
     <!-- ════════ FOOTER (black) — جمعية إرث وحضارة ════════ -->
 <style>
   .ehf { position:relative; background:#111111; color:#d8d4cc; margin-top:5rem; direction:rtl;
@@ -525,7 +357,7 @@
 })();
 </script>
 
-</div><!-- /.site-wrapper -->
+
 
 <!-- Firebase: dynamic board members -->
 <script type="module">
@@ -543,224 +375,42 @@ const app = initializeApp({
 });
 const db = getFirestore(app);
 
-function esc(s) { return (s||'').toString().replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
-const arNums = ['٠','١','٢','٣','٤','٥','٦','٧','٨','٩'];
-function arIdx(n) {
-    return String(n).padStart(2,'0').split('').map(d=>/\d/.test(d)?arNums[+d]:d).join('');
-}
+const roster = document.getElementById('membersContainer');
 
-function initRevealTargets(container) {
-    if (!window.IntersectionObserver) {
-        container.querySelectorAll('[data-reveal]').forEach(el=>el.classList.add('revealed'));
-        return;
+function renderMember(member, index) {
+    const item = document.createElement('li');
+    if (member.imageUrl) {
+        const photo = document.createElement('img');
+        photo.alt = '';
+        photo.addEventListener('error', () => photo.remove(), { once: true });
+        photo.src = member.imageUrl;
+        item.append(photo);
     }
-    const io = new IntersectionObserver((entries) => {
-        entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('revealed'); io.unobserve(e.target); } });
-    }, { threshold: 0.08, rootMargin: '0px 0px -36px 0px' });
-    container.querySelectorAll('[data-reveal]').forEach((el, i) => {
-        if (el.classList.contains('member-medallion')) el.style.transitionDelay = (i * 80) + 'ms';
-        io.observe(el);
-    });
+
+    const details = document.createElement('div');
+    const name = document.createElement('h2');
+    const role = document.createElement('p');
+    name.textContent = member.name;
+    const defaultRoles = ['رئيس مجلس الإدارة', 'نائب رئيس مجلس الإدارة'];
+    role.textContent = member.position || defaultRoles[index] || 'عضو مجلس إدارة';
+    details.append(name, role);
+    item.append(details);
+    return item;
 }
 
 async function loadBoard() {
     try {
         const snap = await getDocs(query(collection(db, 'members'), orderBy('order', 'asc')));
-        if (snap.empty) return; // keep static fallback
-
-        const members = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-
-        // Chairman = first entry · Vice = second entry · rest = members
-        const chairman = members[0];
-        const vice     = members[1];
-        const rest     = members.slice(2);
-
-        // — Chairman medallion —
-        const chairEl = document.getElementById('chairmanContainer');
-        if (chairEl && chairman) {
-            chairEl.innerHTML = `
-            <div class="chairman-medallion" data-reveal="up">
-                <div class="ch-badge">
-                    <span class="ch-badge-dot"></span>
-                    <span class="ch-badge-text">Chairman · رئيس مجلس الإدارة</span>
-                    <span class="ch-badge-dot"></span>
-                </div>
-                <div class="ch-rings">
-                    <div class="ch-portrait">
-                        ${chairman.imageUrl
-                            ? `<img src="${esc(chairman.imageUrl)}" alt="${esc(chairman.name)}" loading="lazy">`
-                            : `<div class="circle-ph"><i class="fas fa-user"></i></div>`}
-                    </div>
-                </div>
-                <div class="ch-info">
-                    <h2 class="ch-name" id="chairman-name">${esc(chairman.name)}</h2>
-                    <div class="ch-role-line">
-                        <div class="ch-role-dash"></div>
-                        <span class="ch-role-ar">${esc(chairman.position||'رئيس مجلس الإدارة')}</span>
-                        <div class="ch-role-dash"></div>
-                    </div>
-                </div>
-            </div>`;
-            initRevealTargets(chairEl);
-        }
-
-        // — Vice-chairman medallion —
-        const viceEl = document.getElementById('viceContainer');
-        if (viceEl && vice) {
-            viceEl.innerHTML = `
-            <div class="vice-medallion" data-reveal="up">
-                <div class="vice-badge">
-                    <span class="vice-badge-dot"></span>
-                    <span class="vice-badge-text">Vice Chairman · نائب الرئيس</span>
-                    <span class="vice-badge-dot"></span>
-                </div>
-                <div class="vice-rings">
-                    <div class="vice-portrait">
-                        ${vice.imageUrl
-                            ? `<img src="${esc(vice.imageUrl)}" alt="${esc(vice.name)}" loading="lazy">`
-                            : `<div class="circle-ph"><i class="fas fa-user"></i></div>`}
-                    </div>
-                </div>
-                <div class="vice-info">
-                    <h2 class="vice-name">${esc(vice.name)}</h2>
-                    <div class="vice-role-line">
-                        <div class="vice-role-dash"></div>
-                        <span class="vice-role-ar">${esc(vice.position||'نائب رئيس مجلس الإدارة')}</span>
-                        <div class="vice-role-dash"></div>
-                    </div>
-                </div>
-            </div>`;
-            initRevealTargets(viceEl);
-        }
-
-        // — Members assembly (صف الشرف) —
-        const memEl = document.getElementById('membersContainer');
-        if (memEl && rest.length) {
-            memEl.innerHTML = rest.map((m, i) => `
-            <div class="member-medallion" data-reveal="up">
-                <div class="mem-portrait-wrap">
-                    <div class="mem-portrait">
-                        ${m.imageUrl
-                            ? `<img src="${esc(m.imageUrl)}" alt="${esc(m.name)}" loading="lazy">`
-                            : ''}
-                        <div class="circle-ph"><i class="fas fa-user"></i></div>
-                    </div>
-                    <span class="mem-num">${arIdx(i + 1)}</span>
-                </div>
-                <div class="mem-name">${esc(m.name)}</div>
-                <div class="mem-role">${esc(m.position||'عضو مجلس إدارة')}</div>
-            </div>`).join('');
-            initRevealTargets(memEl);
-        }
-    } catch(e) {
-        // silently keep static fallback on error
-        console.warn('Board Firebase load error:', e);
+        const members = snap.docs.map(doc => doc.data());
+        // Keep the local roster if the published list is empty or incomplete.
+        if (!members.length || members.some(member => !member.name)) return;
+        roster.replaceChildren(...members.map(renderMember));
+    } catch (error) {
+        console.warn('Board Firebase load error:', error);
     }
 }
 
 loadBoard();
-</script>
-
-<script>
-(function () {
-    'use strict';
-
-    function initReveal() {
-        var targets = document.querySelectorAll('[data-reveal]');
-        if (!targets.length || !window.IntersectionObserver) {
-            targets.forEach(function(el) { el.classList.add('revealed'); });
-            return;
-        }
-        var io = new IntersectionObserver(function (entries) {
-            entries.forEach(function (entry) {
-                if (entry.isIntersecting) {
-                    entry.target.classList.add('revealed');
-                    io.unobserve(entry.target);
-                }
-            });
-        }, { threshold: 0.08, rootMargin: '0px 0px -36px 0px' });
-
-        /* Stagger member medallions */
-        var rows = document.querySelectorAll('.member-medallion[data-reveal]');
-        rows.forEach(function(row, i) {
-            row.style.transitionDelay = (i * 80) + 'ms';
-        });
-
-        targets.forEach(function(el) { io.observe(el); });
-    }
-
-    function initNav() {
-        var path = window.location.pathname.toLowerCase().replace(/index\.html$/, '').replace(/^\/+|\/+$/g, '');
-        document.querySelectorAll('.nav-links a, .nav-drawer a').forEach(function(a) {
-            var href = (a.getAttribute('href') || '').toLowerCase().replace(/index\.html$/, '').replace(/^\/+|\/+$/g, '');
-            if (href && (path === href || path.endsWith('/' + href))) a.classList.add('active');
-        });
-    }
-
-    /* ─── Counting animation for board-term dates ───
-       Each numeric part (year / month / day) counts up
-       from a small value to its target when the card
-       scrolls into view. */
-    function animateNumber(el) {
-        var target   = parseInt(el.getAttribute('data-target'), 10);
-        var pad      = parseInt(el.getAttribute('data-pad'), 10) || 0;
-        var duration = 1400;                       /* ms */
-        var start    = Math.max(0, target - 40);   /* start a bit below target */
-        if (target >= 1000) start = target - 120;  /* years roll a longer way */
-        var startTime = null;
-
-        function fmt(v) {
-            var s = String(v);
-            while (s.length < pad) s = '0' + s;
-            return s;
-        }
-        /* easeOutCubic */
-        function ease(t) { return 1 - Math.pow(1 - t, 3); }
-
-        function step(now) {
-            if (startTime === null) startTime = now;
-            var p = Math.min((now - startTime) / duration, 1);
-            var val = Math.round(start + (target - start) * ease(p));
-            el.textContent = fmt(val);
-            if (p < 1) {
-                requestAnimationFrame(step);
-            } else {
-                el.textContent = fmt(target);
-            }
-        }
-        requestAnimationFrame(step);
-    }
-
-    function initTermCount() {
-        var card = document.querySelector('.term-card');
-        if (!card) return;
-        var nums = card.querySelectorAll('.td-num');
-
-        function run() {
-            nums.forEach(function(el) { animateNumber(el); });
-        }
-
-        if (!window.IntersectionObserver) { run(); return; }
-
-        var io = new IntersectionObserver(function (entries) {
-            entries.forEach(function (entry) {
-                if (entry.isIntersecting) {
-                    run();
-                    io.disconnect();
-                }
-            });
-        }, { threshold: 0.35 });
-        io.observe(card);
-    }
-
-    function init() { initReveal(); initNav(); initTermCount(); }
-
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', init);
-    } else {
-        init();
-    }
-}());
 </script>
 
 <script src="../nav-drawer.js" defer></script>
