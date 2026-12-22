@@ -1449,7 +1449,7 @@ table.data tbody tr:hover{background:rgba(192,154,98,.06);}
   background: var(--paper, #ffffff);
   color: #2b1e16;
   font-size: 13.5px;
-  transition: all 0.2s ease;
+  transition: transform 150ms ease-out, background-color 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out;
   cursor: pointer;
   position: relative;
   box-shadow: 0 1px 2px rgba(28, 26, 23, 0.04);
@@ -1468,31 +1468,7 @@ table.data tbody tr:hover{background:rgba(192,154,98,.06);}
 .ws-btn-wa:active:not(:disabled) {
   transform: translateY(0);
 }
-.ws-btn-wa:disabled {
-  opacity: 0.65;
-  cursor: wait;
-  transform: none;
-}
-.ws-btn-wa.is-sent {
-  background: rgba(46, 96, 34, 0.08) !important;
-  color: #2e6022 !important;
-  border-color: rgba(46, 96, 34, 0.25) !important;
-}
-.ws-btn-wa.is-sent:hover:not(:disabled) {
-  background: rgba(46, 96, 34, 0.15) !important;
-  border-color: #2e6022 !important;
-  color: #214b18 !important;
-}
-.ws-btn-wa.is-failed {
-  background: rgba(220, 38, 38, 0.08) !important;
-  color: #b91c1c !important;
-  border-color: rgba(220, 38, 38, 0.25) !important;
-}
-.ws-btn-wa.is-failed:hover:not(:disabled) {
-  background: rgba(220, 38, 38, 0.15) !important;
-  border-color: #b91c1c !important;
-  color: #991b1b !important;
-}
+.modal:has(#waModalTplInput) { max-width: 520px; }
 
 /* ── Workshop Detail View Professional Styles ── */
 .ws-detail-wrap {
@@ -2150,6 +2126,67 @@ table.data tbody tr:hover{background:rgba(192,154,98,.06);}
     text-align: right;
     flex-shrink: 0;
   }
+}
+
+/* إنشاء الورشة وتعديلها */
+.modal-shroud:has(#wsAdminForm){padding:12px;align-items:center;}
+.modal:has(#wsAdminForm){
+  --gutter:clamp(16px,4vw,30px);
+  max-width:720px;max-height:calc(100dvh - 24px);overflow:auto;
+  padding:22px var(--gutter) 0;border-radius:16px;overscroll-behavior:contain;
+}
+.modal:has(#wsAdminForm) .modal-head{align-items:center;margin-bottom:18px;}
+.modal:has(#wsAdminForm) h2{font-size:22px;}
+.ws-editor-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px 16px;}
+.ws-wide{grid-column:span 2;}
+.ws-full{grid-column:1/-1;}
+#wsAdminForm .field{min-width:0;gap:5px;}
+#wsAdminForm .field :is(input,textarea,select),#wsCoverUrlInput{
+  width:100%;min-width:0;border:1px solid #dce0e7;border-radius:8px;padding:9px 12px;min-height:42px;
+}
+#wsAdminForm .field :is(input,textarea,select):focus,#wsCoverUrlInput:focus{border-color:var(--gold-deep);}
+#wsAdminForm .field textarea{min-height:68px;line-height:1.6;}
+.ws-visibility{display:grid;grid-template-columns:1fr 1fr;gap:0 32px;margin:18px 0 8px;padding:6px 16px;background:#f8f6f1;border-radius:10px;}
+.ws-visibility label,.ws-extra summary{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:46px;cursor:pointer;font-size:14px;font-weight:700;
+}
+.ws-visibility input{
+  appearance:none;flex:none;width:44px;height:26px;padding:3px;background:#858b98;border:0;
+  border-radius:20px;cursor:pointer;transition:background-color 160ms ease-out;
+}
+.ws-visibility input::before{content:"";display:block;width:20px;height:20px;background:white;border-radius:50%;box-shadow:0 1px 3px #0002;transition:transform 160ms ease-out;}
+.ws-visibility input:checked{background:#267353;}
+.ws-visibility input:checked::before{transform:translateX(-18px);}
+.ws-visibility input:focus-visible,.ws-extra summary:focus-visible{outline:2px solid var(--gold-deep);outline-offset:3px;}
+.ws-extra + .ws-extra{border-top:1px solid var(--line);}
+.ws-extra summary{color:var(--ink-mid);list-style:none;}
+.ws-extra summary::-webkit-details-marker{display:none;}
+.ws-extra summary::after{content:"";width:8px;height:8px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin-inline-end:6px;}
+.ws-extra[open] summary::after{transform:rotate(225deg);}
+.ws-extra[open]{padding-bottom:14px;}
+.ws-extra .field + .field{margin-top:12px;}
+#wsF_imgPreview{display:flex;flex-wrap:wrap;gap:8px;}
+#wsCoverUploader{font-size:13px;color:var(--ink-mid);overflow-wrap:anywhere;}
+#wsCoverUrlInput{margin-top:6px;}
+.ws-editor-actions{
+  position:sticky;bottom:0;z-index:2;display:flex;gap:10px;align-items:center;background:white;
+  margin:4px calc(-1 * var(--gutter)) 0;padding:14px var(--gutter);border-top:1px solid var(--line);
+}
+.ws-editor-actions button{min-height:44px;}
+@media(max-width:620px){
+  .ws-editor-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}
+  .ws-wide,.ws-place,.ws-editor-grid .field:has(#wsF_category){grid-column:1/-1;}
+  .ws-editor-grid .field:has(#wsF_status){grid-column:auto;}
+  .ws-visibility{grid-template-columns:1fr;}
+  .ws-visibility label + label{border-top:1px solid var(--line);}
+  .ws-editor-actions .btn-primary{flex:1;}
+  #wsCoverPreviewBox > div{flex-wrap:wrap;}
+  #wsCoverPreviewBox > div > div:last-child{min-width:150px!important;}
+  #wsAdminForm .field :is(input,textarea,select){font-size:16px;padding-inline:8px;}
+}
+@media(prefers-reduced-motion:reduce){
+  .ws-visibility input,.ws-visibility input::before{transition:none;}
+  .modal:has(#wsAdminForm){animation:none;}
 }
 </style>
 </head>
@@ -4860,9 +4897,6 @@ async function vWorkshopDetail(el, w, allRegistrants, allSurveys = [], allRespon
   const fillRate = total > 0 ? Math.min(100, Math.round((regCount / total) * 100)) : 0;
   const isVis = w.isVisible !== false;
 
-  // Auto-detect local active tunnel if running
-  detectActiveTunnelUrl();
-
   // Survey data for this workshop
   const wsSurvey = allSurveys.find(s => s.workshopId === w.id);
   
@@ -5161,7 +5195,6 @@ async function vWorkshopDetail(el, w, allRegistrants, allSurveys = [], allRespon
                     <th>الجنس</th>
                     <th style="text-align:center;">الحضور</th>
                     <th>حالة الاستبيان</th>
-                    <th style="text-align:center;">حالة الواتساب</th>
                     <th>الملاحظات</th>
                     <th>تاريخ التسجيل</th>
                     <th style="text-align:center;">الإجراءات</th>
@@ -5170,20 +5203,6 @@ async function vWorkshopDetail(el, w, allRegistrants, allSurveys = [], allRespon
                 <tbody>
                   ${filteredRegs.map((r, idx) => {
                     const hasAnswered = answeredRegistrationIds.has(r.id);
-                    const waSt = r.whatsappStatus || 'not_sent';
-                    let waBadge = '';
-                    if (waSt === 'sent') {
-                      const sentAtStr = r.whatsappSentAt ? fmtDateTime(toTs(r.whatsappSentAt)) : '';
-                      waBadge = `<span class="ws-wa-badge sent" title="تم الإرسال: ${sentAtStr}" style="display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:999px;font-size:11px;font-weight:700;background:rgba(46,96,34,.08);color:#2e6022;border:1px solid rgba(46,96,34,.22);white-space:nowrap;"><i class="fab fa-whatsapp"></i> أُرسلت</span>`;
-                    } else if (waSt === 'failed') {
-                      waBadge = `<span class="ws-wa-badge failed" title="${escA(r.whatsappError || 'فشل الإرسال')}" style="display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:999px;font-size:11px;font-weight:700;background:rgba(220,38,38,.08);color:#b91c1c;border:1px solid rgba(220,38,38,.22);white-space:nowrap;"><i class="fas fa-exclamation-circle"></i> فشل</span>`;
-                    } else {
-                      waBadge = `<span class="ws-wa-badge not-sent" style="display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:999px;font-size:11px;font-weight:600;background:var(--parchment-3);color:var(--ink-muted);border:1px solid var(--line-soft);white-space:nowrap;">لم تُرسل</span>`;
-                    }
-                    const waBtnTitle = waSt === 'sent'
-                      ? 'تم إرسال الرسالة بنجاح — انقر لإعادة الإرسال'
-                      : (waSt === 'failed' ? 'فشل الإرسال — انقر للمحاولة مجدداً' : 'إرسال رسالة واتساب');
-                    const waBtnClass = waSt === 'sent' ? 'is-sent' : (waSt === 'failed' ? 'is-failed' : '');
                     return `
                     <tr>
                       <td>${idx + 1}</td>
@@ -5199,15 +5218,12 @@ async function vWorkshopDetail(el, w, allRegistrants, allSurveys = [], allRespon
                         </button>
                       </td>
                       <td>${hasAnswered ? '<span class="ws-status-badge open" style="font-size:11px;padding:2px 8px;">✓ أجاب</span>' : '<span class="chip-count" style="background:var(--parchment-3);color:var(--ink-muted);font-weight:600;font-size:11px;padding:2px 8px;border-radius:999px;">لم يجب</span>'}</td>
-                      <td style="text-align:center;" id="cellWaStatus_${r.id}">${waBadge}</td>
                       <td>${esc(r.notes || '—')}</td>
                       <td>${r.createdAt ? fmtEn(toTs(r.createdAt)) : '—'}</td>
                       <td style="text-align:center;">
                         <div style="display:inline-flex;gap:6px;align-items:center;justify-content:center;">
                           <button class="btn btn-sm btn-outline" data-action-reg-edit="${r.id}" style="padding:4px 10px;font-size:12px;">تعديل</button>
-                          <button type="button" class="ws-btn-wa ${waBtnClass}" data-action-send-openwa="${r.id}" title="${waBtnTitle}">
-                            <i class="fab fa-whatsapp"></i>
-                          </button>
+                          ${workshopWhatsAppButton(r)}
                           <button class="btn btn-sm btn-danger" data-action-reg-del="${r.id}" style="padding:4px 10px;font-size:12px;">حذف</button>
                         </div>
                       </td>
@@ -5867,46 +5883,7 @@ async function vWorkshopDetail(el, w, allRegistrants, allSurveys = [], allRespon
     });
   });
 
-  // أزرار إرسال واتساب آلي عبر OpenWA لكل مسجل (أيقونة فقط مع الحالات وتناسق الهوية)
-  el.querySelectorAll('[data-action-send-openwa]').forEach(btn => {
-    btn.addEventListener('click', async () => {
-      const regId = btn.dataset.actionSendOpenwa;
-      const regObj = (wRegs || []).find(r => r.id === regId);
-      if (!regObj) return;
-
-      const origTitle = btn.getAttribute('title') || 'إرسال رسالة واتساب';
-      btn.disabled = true;
-      btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
-      btn.setAttribute('title', 'جارٍ إرسال رسالة الواتساب…');
-
-      await sendWorkshopRegistrantWhatsApp(regObj, w, (success, resData) => {
-        btn.disabled = false;
-        btn.innerHTML = '<i class="fab fa-whatsapp"></i>';
-
-        const cell = el.querySelector(`#cellWaStatus_${regId}`);
-        if (success) {
-          btn.classList.add('is-sent');
-          btn.classList.remove('is-failed');
-          btn.setAttribute('title', 'تم إرسال الرسالة بنجاح — انقر لإعادة الإرسال');
-          if (cell) {
-            cell.innerHTML = `<span class="ws-wa-badge sent" title="تم الإرسال الآن" style="display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:999px;font-size:11px;font-weight:700;background:rgba(46,96,34,.08);color:#2e6022;border:1px solid rgba(46,96,34,.22);white-space:nowrap;"><i class="fab fa-whatsapp"></i> أُرسلت</span>`;
-          }
-        } else {
-          if (resData && resData.error === 'تم الإلغاء بواسطة المستخدم') {
-            btn.setAttribute('title', origTitle);
-            return;
-          }
-          btn.classList.add('is-failed');
-          btn.classList.remove('is-sent');
-          btn.setAttribute('title', 'فشل الإرسال — انقر للمحاولة مجدداً');
-          if (cell) {
-            const errTitle = escA((resData && resData.error) || 'فشل الإرسال');
-            cell.innerHTML = `<span class="ws-wa-badge failed" title="${errTitle}" style="display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:999px;font-size:11px;font-weight:700;background:rgba(220,38,38,.08);color:#b91c1c;border:1px solid rgba(220,38,38,.22);white-space:nowrap;"><i class="fas fa-exclamation-circle"></i> فشل</span>`;
-          }
-        }
-      });
-    });
-  });
+  bindWorkshopWhatsApp(el, wRegs, w);
 
   el.querySelectorAll('[data-action-reg-del]').forEach(btn => {
     btn.addEventListener('click', async () => {
@@ -8114,72 +8091,59 @@ function openWorkshopFormModal(wsToEdit, mainEl) {
   const isEdit = !!wsToEdit;
   const html = `
     <div class="modal-head">
-      <div>
-        <div class="la">WORKSHOPS · Form</div>
-        <h2>${isEdit ? 'تعديل ورشة عمل' : 'إنشاء ورشة عمل جديدة'}</h2>
-      </div>
-      <button class="close-btn" data-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 6l12 12M18 6L6 18" stroke-linecap="round"/></svg></button>
+      <h2>${isEdit ? "تعديل الورشة" : "إنشاء ورشة جديدة"}</h2>
+      <button class="close-btn" data-close aria-label="إغلاق"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 6l12 12M18 6L6 18" stroke-linecap="round"/></svg></button>
     </div>
-    <form id="wsAdminForm" class="form-grid" style="gap:14px;">
-      <div class="field">
-        <label>عنوان الورشة <span style="color:var(--danger)">*</span></label>
-        <input type="text" id="wsF_title" value="${isEdit ? escA(wsToEdit.title || '') : ''}" required placeholder="مثال: ورشة تعليم حرفة السدو التراثية">
-      </div>
-      <div class="form-grid two">
+    <form id="wsAdminForm">
+      <div class="ws-editor-grid">
+        <div class="field ws-wide">
+          <label for="wsF_title">عنوان الورشة <span style="color:var(--danger)">*</span></label>
+          <input type="text" id="wsF_title" value="${isEdit ? escA(wsToEdit.title || '') : ''}" required placeholder="مثال: فن السدو">
+        </div>
         <div class="field">
-          <label>التصنيف / الفئة</label>
+          <label for="wsF_category">التصنيف</label>
           <input type="text" id="wsF_category" value="${isEdit ? escA(wsToEdit.category || 'ورشة عمل') : 'ورشة عمل'}" placeholder="مثال: تدريب حرفي / ورشة عمل">
         </div>
-        <div class="field">
-          <label>إجمالي عدد المقاعد <span style="color:var(--danger)">*</span></label>
-          <input type="number" id="wsF_seats" min="1" value="${isEdit ? (wsToEdit.totalSeats || 20) : 20}" required placeholder="20">
-        </div>
-      </div>
-      <div class="field">
-        <label>وصف مختصر للورشة</label>
-        <textarea id="wsF_desc" rows="3" placeholder="أدخل تفاصيل الورشة والفئة المستهدفة وما سيتم تعلمه…">${isEdit ? esc(wsToEdit.description || '') : ''}</textarea>
-      </div>
-      <div class="form-grid two">
-        <div class="field">
-          <label>التاريخ</label>
-          <input type="text" id="wsF_date" value="${isEdit ? escA(wsToEdit.date || '') : ''}" placeholder="مثال: 25 يوليو 2026">
+        <div class="field ws-full">
+          <label for="wsF_desc">وصف مختصر للورشة</label>
+          <textarea id="wsF_desc" rows="2" placeholder="ماذا سيتعلم المشاركون؟">${isEdit ? esc(wsToEdit.description || '') : ''}</textarea>
         </div>
         <div class="field">
-          <label>الوقت</label>
-          <input type="text" id="wsF_time" value="${isEdit ? escA(wsToEdit.time || '') : ''}" placeholder="مثال: 05:00 م - 08:00 م">
+          <label for="wsF_date">التاريخ</label>
+          <input type="text" id="wsF_date" value="${isEdit ? escA(wsToEdit.date || '') : ''}" placeholder="25 يوليو 2026">
         </div>
-      </div>
-      <div class="form-grid two">
         <div class="field">
-          <label>المكان / المقر</label>
+          <label for="wsF_time">الوقت</label>
+          <input type="text" id="wsF_time" value="${isEdit ? escA(wsToEdit.time || '') : ''}" placeholder="٥ م – ٨ م">
+        </div>
+        <div class="field ws-place">
+          <label for="wsF_location">المكان</label>
           <input type="text" id="wsF_location" value="${isEdit ? escA(wsToEdit.location || 'مقر الجمعية - القريات') : 'مقر الجمعية - القريات'}" placeholder="مقر الجمعية بالقريات">
         </div>
-        <div class="field">
-          <label>حالة التسجيل</label>
+        <div class="field ws-wide">
+          <label for="wsF_status">حالة التسجيل</label>
           <select id="wsF_status">
             <option value="open" ${isEdit && wsToEdit.status === 'open' ? 'selected' : (!isEdit ? 'selected' : '')}>مفتوح للتسجيل</option>
             <option value="closed" ${isEdit && wsToEdit.status === 'closed' ? 'selected' : ''}>مغلق</option>
             <option value="full" ${isEdit && wsToEdit.status === 'full' ? 'selected' : ''}>مكتمل العدد</option>
-            <option value="completed" ${isEdit && wsToEdit.status === 'completed' ? 'selected' : ''}>تم الانتهاء (انتهت الورشة)</option>
+            <option value="completed" ${isEdit && wsToEdit.status === 'completed' ? 'selected' : ''}>منتهية</option>
           </select>
         </div>
+        <div class="field">
+          <label for="wsF_seats">عدد المقاعد <span style="color:var(--danger)">*</span></label>
+          <input type="number" id="wsF_seats" min="1" value="${isEdit ? (wsToEdit.totalSeats || 20) : 20}" required placeholder="20">
+        </div>
       </div>
-      <div class="field">
-        <label>إظهار الورشة في الموقع العام للعملاء</label>
-        <select id="wsF_isVisible">
-          <option value="true" ${!isEdit || wsToEdit.isVisible !== false ? 'selected' : ''}>ظاهرة للعملاء (تظهر في الموقع)</option>
-          <option value="false" ${isEdit && wsToEdit.isVisible === false ? 'selected' : ''}>مخفية عن العملاء (تظهر فقط للإدارة)</option>
-        </select>
+      <div class="ws-visibility" role="group" aria-label="الظهور في الموقع">
+        <label>إظهار الورشة في الموقع
+          <input type="checkbox" role="switch" id="wsF_isVisible" ${wsToEdit?.isVisible !== false ? 'checked' : ''}>
+        </label>
+        <label>إظهار عدد المقاعد للزوار
+          <input type="checkbox" role="switch" id="wsF_showSeats" ${wsToEdit?.showSeats !== false ? 'checked' : ''}>
+        </label>
       </div>
-      <div class="field">
-        <label>إظهار عدد المقاعد للعملاء</label>
-        <select id="wsF_showSeats">
-          <option value="true" ${!isEdit || wsToEdit.showSeats !== false ? 'selected' : ''}>ظاهر (يرى العميل عدد المقاعد المتاحة)</option>
-          <option value="false" ${isEdit && wsToEdit.showSeats === false ? 'selected' : ''}>مخفي (لا يظهر عدد المقاعد للعميل)</option>
-        </select>
-      </div>
-      <div class="field">
-        <label>صورة غلاف الورشة (تظهر في كرت الورشة وصفحتها)</label>
+      <details class="ws-extra">
+        <summary>صورة الغلاف</summary>
         <div id="wsCoverUploader" style="margin-top:6px;">
           <!-- Hidden input that holds the final imageUrl value for submission -->
           <input type="hidden" id="wsF_imageUrl" value="${isEdit ? escA(wsToEdit.imageUrl || '') : ''}">
@@ -8211,46 +8175,46 @@ function openWorkshopFormModal(wsToEdit, mainEl) {
           <div id="wsCoverDropzoneWrap" style="${(!isEdit || !wsToEdit.imageUrl) ? 'display:block;' : 'display:none;'}">
             <label class="dropzone" id="wsCoverDropzone" for="wsCoverFileInput" style="padding:18px 16px;cursor:pointer;">
               <span class="dz-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-              <span class="dz-main">اسحب صورة الغلاف أو اضغط للاختيار من جهازك</span>
-              <span class="dz-sub">PNG, JPG, WEBP — تُعالج وتُضغط تلقائياً لسرعة التحميل</span>
+              <span class="dz-main">اسحب صورة هنا أو اختر من جهازك</span>
+              <span class="dz-sub">PNG, JPG, WEBP</span>
               <input type="file" id="wsCoverFileInput" accept="image/jpeg,image/png,image/webp">
             </label>
           </div>
 
           <!-- Direct URL option -->
           <div style="margin-top:8px;">
-            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
-              <span style="font-size:11.5px;color:var(--ink-muted);">أو إدخال رابط صورة خارجي مباشر (URL):</span>
-              <button type="button" id="wsCoverToggleUrl" style="background:none;border:none;font-size:11.5px;color:var(--gold-deep);cursor:pointer;padding:0;text-decoration:underline;">
-                ${isEdit && wsToEdit.imageUrl && !wsToEdit.imageUrl.startsWith('data:') ? 'إخفاء حقل الرابط' : 'إظهار حقل الرابط'}
-              </button>
-            </div>
-            <div id="wsCoverUrlWrap" style="${(isEdit && wsToEdit.imageUrl && !wsToEdit.imageUrl.startsWith('data:')) ? 'display:block;' : 'display:none;'}">
-              <input type="text" id="wsCoverUrlInput" value="${isEdit && wsToEdit.imageUrl && !wsToEdit.imageUrl.startsWith('data:') ? escA(wsToEdit.imageUrl) : ''}" placeholder="https://example.com/cover.jpg" style="font-size:12.5px;">
+            <label for="wsCoverUrlInput">أو أضف رابط صورة</label>
+            <div>
+              <input type="text" id="wsCoverUrlInput" value="${isEdit && wsToEdit.imageUrl && !wsToEdit.imageUrl.startsWith('data:') ? escA(wsToEdit.imageUrl) : ''}" placeholder="https://example.com/cover.jpg" dir="ltr" style="width:100%;">
             </div>
           </div>
         </div>
-      </div>
-      <div class="field">
-        <label>صور الورشة للتقرير (تُرفع وتظهر في تقرير الورشة)</label>
-        <input type="file" id="wsF_images" accept="image/*" multiple style="font-size:13px;">
-        <div style="font-size:11.5px;color:var(--ink-muted);margin-top:4px;">اختر حتى <strong>3 صور دفعة واحدة</strong> (بالضغط Ctrl واختيارها معاً). تُضغط تلقائياً وتظهر كلها في صفحة واحدة بالتقرير. ${isEdit && (wsToEdit.imageCount||0) > 0 ? `<strong>الصور المرفوعة حالياً: ${wsToEdit.imageCount}</strong> — رفع صور جديدة يستبدلها.` : ''}</div>
-        <div id="wsF_imgPreview" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;"></div>
-      </div>
-      <div class="field">
-        <label>الملاحظات الخاصة بالإدارة</label>
-        <textarea id="wsF_adminNotes" rows="2" placeholder="أدخل أي ملاحظات إدارية خاصة بالورشة…">${isEdit ? esc(wsToEdit.adminNotes || '') : ''}</textarea>
-      </div>
-      <div style="margin-top:16px;display:flex;justify-content:flex-end;gap:10px;">
-        <button type="button" class="btn btn-ghost" data-close>إلغاء</button>
+      </details>
+      <details class="ws-extra">
+        <summary>صور التقرير وملاحظات الإدارة</summary>
+        <div class="field">
+          <label for="wsF_images">صور التقرير (حتى ٣ صور)</label>
+          <input type="file" id="wsF_images" accept="image/*" multiple>
+          ${wsToEdit?.imageCount ? `<small>رفع صور جديدة يستبدل الصور الحالية (${wsToEdit.imageCount}).</small>` : ''}
+          <div id="wsF_imgPreview"></div>
+        </div>
+        <div class="field">
+          <label for="wsF_adminNotes">الملاحظات الخاصة بالإدارة</label>
+          <textarea id="wsF_adminNotes" rows="2" placeholder="أدخل أي ملاحظات إدارية خاصة بالورشة…">${isEdit ? esc(wsToEdit.adminNotes || '') : ''}</textarea>
+        </div>
+      </details>
+      <div class="ws-editor-actions">
         <button type="submit" class="btn btn-primary" id="btnSaveWs">
           <span>${isEdit ? 'حفظ التعديلات' : 'إنشاء الورشة'}</span>
         </button>
+        <button type="button" class="btn btn-ghost" data-close>إلغاء</button>
       </div>
     </form>
   `;
 
   showModal(html);
+
+  document.getElementById('modal').scrollTop = 0;
 
   // إدارة ورفع صورة الغلاف
   const coverFileInput = document.getElementById('wsCoverFileInput');
@@ -8262,8 +8226,6 @@ function openWorkshopFormModal(wsToEdit, mainEl) {
   const coverMeta = document.getElementById('wsCoverMeta');
   const coverHiddenInput = document.getElementById('wsF_imageUrl');
   const coverUrlInput = document.getElementById('wsCoverUrlInput');
-  const coverUrlWrap = document.getElementById('wsCoverUrlWrap');
-  const coverToggleUrl = document.getElementById('wsCoverToggleUrl');
   const coverChangeBtn = document.getElementById('wsCoverChangeBtn');
   const coverRemoveBtn = document.getElementById('wsCoverRemoveBtn');
 
@@ -8272,6 +8234,8 @@ function openWorkshopFormModal(wsToEdit, mainEl) {
       toast('يرجى اختيار ملف صورة صالح (PNG, JPG, WEBP)', 'err');
       return;
     }
+    const saveButton = document.getElementById('btnSaveWs');
+    saveButton.disabled = coverRemoveBtn.disabled = coverChangeBtn.disabled = coverUrlInput.disabled = true;
     const tempUrl = URL.createObjectURL(file);
     coverPreviewImg.src = tempUrl;
     coverPreviewBox.style.display = 'block';
@@ -8292,10 +8256,16 @@ function openWorkshopFormModal(wsToEdit, mainEl) {
       console.error('Workshop cover compress error:', err);
       toast('تعذر معالجة الصورة، يرجى تجربة صورة أخرى', 'err');
       URL.revokeObjectURL(tempUrl);
-      if (!coverHiddenInput.value) {
+      if (coverHiddenInput.value) {
+        coverPreviewImg.src = coverHiddenInput.value;
+        coverStatus.textContent = 'تم الاحتفاظ بالغلاف السابق';
+        coverMeta.textContent = '';
+      } else {
         coverPreviewBox.style.display = 'none';
         coverDropzoneWrap.style.display = 'block';
       }
+    } finally {
+      saveButton.disabled = coverRemoveBtn.disabled = coverChangeBtn.disabled = coverUrlInput.disabled = false;
     }
   }
 
@@ -8323,18 +8293,10 @@ function openWorkshopFormModal(wsToEdit, mainEl) {
     });
   }
 
-  if (coverToggleUrl && coverUrlWrap) {
-    coverToggleUrl.addEventListener('click', () => {
-      const isHidden = coverUrlWrap.style.display === 'none';
-      coverUrlWrap.style.display = isHidden ? 'block' : 'none';
-      coverToggleUrl.textContent = isHidden ? 'إخفاء حقل الرابط' : 'إظهار حقل الرابط';
-      if (isHidden && coverUrlInput) coverUrlInput.focus();
-    });
-  }
-
   if (coverUrlInput) {
     coverUrlInput.addEventListener('input', () => {
       const val = coverUrlInput.value.trim();
+      coverFileInput.value = '';
       if (val) {
         coverHiddenInput.value = val;
         coverPreviewImg.src = val;
@@ -8409,8 +8371,8 @@ function openWorkshopFormModal(wsToEdit, mainEl) {
       time: document.getElementById('wsF_time').value.trim(),
       location: document.getElementById('wsF_location').value.trim(),
       status: document.getElementById('wsF_status').value,
-      isVisible: document.getElementById('wsF_isVisible').value === 'true',
-      showSeats: document.getElementById('wsF_showSeats').value === 'true',
+      isVisible: document.getElementById('wsF_isVisible').checked,
+      showSeats: document.getElementById('wsF_showSeats').checked,
       imageUrl: document.getElementById('wsF_imageUrl').value.trim(),
       adminNotes: document.getElementById('wsF_adminNotes').value.trim()
     };
@@ -9245,49 +9207,21 @@ function openAddWorkshopRegistrantModal(workshop, callback) {
   });
 }
 
-/* ══════════════════════════════════════════════════════════════
-   نظام قوالب وإرسال رسائل WhatsApp عبر OpenWA
-══════════════════════════════════════════════════════════════ */
-const DEFAULT_WA_TEMPLATE = `مرحبًا {name}،
+/* رسائل واتساب للمسجلين في الورشة */
+const DEFAULT_WA_TEMPLATE = 'مرحبًا {name}،';
 
-يسر جمعية إرث وحضارة تأكيد تسجيلك في ورشة "{workshop}".
-
-📅 موعد الورشة: {date}
-⏰ الوقت: {time}
-📍 الموقع: {location}
-
-نسعد بحضورك ومشاركتك معنا.
-جمعية إرث وحضارة بالقريات`;
-
-const fmtDateTime = d => {
-  if (!d) return '—';
-  try {
-    const t = d instanceof Date ? d : (d.toDate ? d.toDate() : (d.seconds ? new Date(d.seconds * 1000) : new Date(d)));
-    const datePart = `${String(t.getDate()).padStart(2, '0')}/${String(t.getMonth() + 1).padStart(2, '0')}/${t.getFullYear()}`;
-    let hours = t.getHours();
-    const minutes = String(t.getMinutes()).padStart(2, '0');
-    const ampm = hours >= 12 ? 'م' : 'ص';
-    hours = hours % 12 || 12;
-    return `${datePart} (${hours}:${minutes} ${ampm})`;
-  } catch { return '—'; }
-};
+function personalizedTemplate(text) {
+  return /{name}|{الاسم}/i.test(text) ? text : DEFAULT_WA_TEMPLATE + '\n' + text;
+}
 
 function getWhatsAppTemplate(workshopId) {
   if (workshopId) {
     const wsTpl = localStorage.getItem('erth_wa_tpl_' + workshopId);
-    if (wsTpl && wsTpl.trim()) return wsTpl;
+    if (wsTpl && wsTpl.trim()) return personalizedTemplate(wsTpl);
   }
   const globalTpl = localStorage.getItem('erth_wa_tpl_global');
-  if (globalTpl && globalTpl.trim()) return globalTpl;
+  if (globalTpl && globalTpl.trim()) return personalizedTemplate(globalTpl);
   return DEFAULT_WA_TEMPLATE;
-}
-
-function saveWhatsAppTemplate(workshopId, template, isGlobal = false) {
-  if (isGlobal || !workshopId) {
-    localStorage.setItem('erth_wa_tpl_global', template);
-  } else {
-    localStorage.setItem('erth_wa_tpl_' + workshopId, template);
-  }
 }
 
 function renderWhatsAppMessage(template, reg, workshop) {
@@ -9299,7 +9233,7 @@ function renderWhatsAppMessage(template, reg, workshop) {
   const locVal = ((workshop && workshop.location) || 'مقر الجمعية').trim();
 
   text = text
-    .replace(/{name}|{الاسم}/gi, nameVal)
+    .replace(/{name}|{الاسم}/gi, () => nameVal)
     .replace(/{workshop}|{الورشة}/gi, wsTitle)
     .replace(/{date}|{التاريخ}/gi, dateVal)
     .replace(/{time}|{الوقت}/gi, timeVal)
@@ -9308,274 +9242,72 @@ function renderWhatsAppMessage(template, reg, workshop) {
   return text;
 }
 
-function getWhatsAppWorkerUrl() {
-  const custom = localStorage.getItem('erth_wa_worker_url');
-  if (custom && custom.trim()) return custom.trim().replace(/\/+$/, '');
-  if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
-    return 'http://127.0.0.1:8787';
-  }
-  return 'https://whatsapp-api.arthwhdarh.com';
+function workshopWhatsAppNumber(value) {
+  let phone = String(value ?? '')
+    .replace(/[٠-٩۰-۹]/g, digit => digit.charCodeAt(0) % 16)
+    .replace(/[\s()\u200e\u200f-]/g, '')
+    .replace(/^(?:\+|00)/, '');
+  if (/^0?5\d{8}$/.test(phone)) phone = '966' + phone.slice(-9);
+  if (phone.startsWith('966')) return /^9665\d{8}$/.test(phone) ? phone : '';
+  return /^[1-9]\d{7,14}$/.test(phone) ? phone : '';
 }
 
-async function detectActiveTunnelUrl() {
-  try {
-    const res = await fetch('/tools/tunnel-url.txt?t=' + Date.now());
-    if (res.ok) {
-      const txt = (await res.text()).trim();
-      if (txt.startsWith('https://')) {
-        localStorage.setItem('erth_wa_worker_url', txt);
-        return txt;
+function workshopWhatsAppButton(reg) {
+  return '<button type="button" class="ws-btn-wa" data-reg-wa="' + escA(reg.id) +
+    '" aria-label="فتح محادثة واتساب مع ' + escA(reg.name || reg.fullName || 'المسجل') +
+    '" title="فتح الرسالة في واتساب"><i class="fab fa-whatsapp" aria-hidden="true"></i></button>';
+}
+
+function bindWorkshopWhatsApp(container, registrations, workshop) {
+  container.querySelectorAll('[data-reg-wa]').forEach(button => {
+    button.addEventListener('click', () => {
+      const reg = registrations.find(row => row.id === button.dataset.regWa);
+      if (!reg) return;
+      const phone = workshopWhatsAppNumber(reg.phone || reg.mobile);
+      if (!phone) {
+        toast('تحقق من رقم جوال المسجل قبل فتح واتساب', 'err');
+        return;
       }
-    }
-  } catch (e) {}
-  return null;
+      const message = renderWhatsAppMessage(getWhatsAppTemplate(workshop.id), reg, workshop);
+      window.open('https://wa.me/' + phone + '?text=' + encodeURIComponent(message), '_blank', 'noopener,noreferrer');
+    });
+  });
 }
 
-function openWhatsAppTemplateModal(workshop, onSaved) {
-  const currentTpl = getWhatsAppTemplate(workshop ? workshop.id : null);
-  const workerUrl = getWhatsAppWorkerUrl();
-
-  const sampleReg = {
-    name: 'محمد عبدالله الشمري',
-    phone: '0501234567'
-  };
-
-  const previewText = renderWhatsAppMessage(currentTpl, sampleReg, workshop || {});
-
-  const html = `
+function openWhatsAppTemplateModal(workshop) {
+  showModal(`
     <div class="modal-head">
-      <div>
-        <div class="la" style="color:var(--gold-deep);font-weight:700;">WHATSAPP · TEMPLATE BUILDER</div>
-        <h2>إعداد ومعاينة قالب رسائل واتساب</h2>
-        <div style="font-size:12.5px;color:var(--ink-muted);margin-top:2px;">الورشة: <strong>${esc((workshop && workshop.title) || 'جميع الورش')}</strong></div>
-      </div>
-      <button class="close-btn" data-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 6l12 12M18 6L6 18" stroke-linecap="round"/></svg></button>
+      <h2>قالب رسالة واتساب</h2>
+      <button type="button" class="close-btn" data-close aria-label="إغلاق">×</button>
     </div>
-
-    <div style="display:flex;flex-direction:column;gap:16px;">
-      <!-- Variable Insert Pills -->
-      <div>
-        <label style="font-size:12.5px;font-weight:700;color:var(--ink);display:block;margin-bottom:6px;">انقر لإدراج المتغيرات التلقائية في موضع المؤشر:</label>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <button type="button" class="btn btn-sm btn-ghost" data-insert-var="{name}" style="padding:4px 10px;font-size:12px;border-radius:6px;background:var(--parchment-2);border:1px solid var(--line);color:var(--ink);">+ {name} اسم المسجل</button>
-          <button type="button" class="btn btn-sm btn-ghost" data-insert-var="{workshop}" style="padding:4px 10px;font-size:12px;border-radius:6px;background:var(--parchment-2);border:1px solid var(--line);color:var(--ink);">+ {workshop} اسم الورشة</button>
-          <button type="button" class="btn btn-sm btn-ghost" data-insert-var="{date}" style="padding:4px 10px;font-size:12px;border-radius:6px;background:var(--parchment-2);border:1px solid var(--line);color:var(--ink);">+ {date} تاريخ الورشة</button>
-          <button type="button" class="btn btn-sm btn-ghost" data-insert-var="{time}" style="padding:4px 10px;font-size:12px;border-radius:6px;background:var(--parchment-2);border:1px solid var(--line);color:var(--ink);">+ {time} وقت الورشة</button>
-          <button type="button" class="btn btn-sm btn-ghost" data-insert-var="{location}" style="padding:4px 10px;font-size:12px;border-radius:6px;background:var(--parchment-2);border:1px solid var(--line);color:var(--ink);">+ {location} موقع الورشة</button>
-        </div>
-      </div>
-
-      <!-- Editor & Live Preview Grid -->
-      <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(280px, 1fr));gap:16px;">
-        <!-- Editor -->
-        <div>
-          <label style="font-size:12.5px;font-weight:700;color:var(--ink);display:block;margin-bottom:6px;">نص قالب الرسالة:</label>
-          <textarea id="waModalTplInput" rows="10" style="width:100%;padding:12px;border-radius:8px;border:1px solid var(--line);font-family:inherit;font-size:13.5px;line-height:1.7;resize:vertical;">${esc(currentTpl)}</textarea>
-        </div>
-
-        <!-- Live Preview -->
-        <div>
-          <label style="font-size:12.5px;font-weight:700;color:var(--ink);display:block;margin-bottom:6px;">معاينة فورية كما تظهر للمستلم على WhatsApp:</label>
-          <div style="background:#fbf9f5;border-radius:10px;padding:14px;min-height:220px;border:1px solid var(--line);position:relative;display:flex;flex-direction:column;justify-content:flex-start;">
-            <div style="background:#ffffff;border-radius:8px 8px 0 8px;padding:12px 14px;box-shadow:0 1px 3px rgba(28,26,23,.06);border:1px solid rgba(28,26,23,.06);max-width:94%;font-size:13.5px;line-height:1.7;color:#1c1a17;white-space:pre-wrap;margin-right:auto;" id="waModalLivePreview">${esc(previewText)}</div>
-            <span style="font-size:10px;color:rgba(0,0,0,.45);margin-top:4px;margin-right:auto;text-align:left;">الآن ✓✓</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- Advanced Service Config Toggle -->
-      <details style="background:var(--parchment-2);border:1px solid var(--line-soft);border-radius:8px;padding:10px 14px;font-size:13px;">
-        <summary style="cursor:pointer;font-weight:700;color:var(--ink-mid);">إعدادات متقدمة: رابط خدمة الواتساب (Worker Endpoint)</summary>
-        <div style="margin-top:10px;display:flex;flex-direction:column;gap:6px;">
-          <label style="font-size:12px;color:var(--ink-muted);">عنوان رابط الـ Worker أو نفق الاختبار السحابي (اتركه فارغاً للاعتماد التلقائي):</label>
-          <input type="text" id="waWorkerUrlSetting" value="${escA(workerUrl)}" placeholder="https://whatsapp-api.arthwhdarh.com أو http://127.0.0.1:8787" dir="ltr" style="padding:8px 12px;border:1px solid var(--line);border-radius:6px;font-family:monospace;font-size:13px;">
-        </div>
-      </details>
-
-      <!-- Checkbox to apply globally -->
-      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px;color:var(--ink-mid);">
-        <input type="checkbox" id="waApplyGlobalCheckbox" style="cursor:pointer;">
-        <span>اعتماد هذا القالب كقالب عام افتراضي لجميع ورش العمل الحالية والمستقبلية أيضاً</span>
-      </label>
-
-      <!-- Actions -->
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;border-top:1px solid var(--line-soft);padding-top:14px;flex-wrap:wrap;gap:10px;">
-        <button type="button" class="btn btn-ghost" id="btnResetWaDefaultTpl" style="font-size:12.5px;color:var(--danger);gap:5px;">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="width:13px;height:13px;"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
-          <span>استعادة القالب الافتراضي</span>
-        </button>
-        <div style="display:flex;gap:10px;">
-          <button type="button" class="btn btn-ghost" data-close>إلغاء</button>
-          <button type="button" class="btn btn-primary" id="btnSaveWaTplModal" style="background:#2b1e16;border-color:#2b1e16;color:#ffffff;gap:7px;box-shadow:0 2px 6px rgba(43,30,22,.15);">
-            <i class="fab fa-whatsapp" style="color:var(--gold-soft);"></i>
-            <span>حفظ القالب</span>
-          </button>
-        </div>
-      </div>
+    <div class="field">
+      <label for="waModalTplInput">نص الرسالة</label>
+      <textarea id="waModalTplInput" rows="6" dir="rtl" aria-describedby="waNameHint"></textarea>
+      <small id="waNameHint" style="color:var(--ink-muted)">يُستبدل <bdi dir="ltr">{name}</bdi> باسم المسجل تلقائيًا عند فتح واتساب.</small>
     </div>
-  `;
-
-  showModal(html);
-
-  const tplInput = document.getElementById('waModalTplInput');
-  const previewEl = document.getElementById('waModalLivePreview');
-
-  const updatePreview = () => {
-    if (!tplInput || !previewEl) return;
-    const rendered = renderWhatsAppMessage(tplInput.value, sampleReg, workshop || {});
-    previewEl.textContent = rendered;
-  };
-
-  tplInput?.addEventListener('input', updatePreview);
-
-  // Insert variable helper buttons
-  document.querySelectorAll('[data-insert-var]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const v = btn.dataset.insertVar;
-      if (!tplInput) return;
-      const start = tplInput.selectionStart || tplInput.value.length;
-      const end = tplInput.selectionEnd || tplInput.value.length;
-      const cur = tplInput.value;
-      tplInput.value = cur.substring(0, start) + v + cur.substring(end);
-      tplInput.selectionStart = tplInput.selectionEnd = start + v.length;
-      tplInput.focus();
-      updatePreview();
-    });
-  });
-
-  // Reset to default
-  document.getElementById('btnResetWaDefaultTpl')?.addEventListener('click', () => {
-    if (confirm('هل تريد استعادة نص القالب الافتراضي المعتمد للجمعية؟')) {
-      if (tplInput) {
-        tplInput.value = DEFAULT_WA_TEMPLATE;
-        updatePreview();
-      }
-    }
-  });
-
-  // Save
-  document.getElementById('btnSaveWaTplModal')?.addEventListener('click', () => {
-    const val = (tplInput ? tplInput.value : '').trim();
-    if (!val) {
-      toast('لا يمكن حفظ قالب فارغ', 'err');
+    <div class="modal-foot">
+      <button type="button" class="btn btn-primary" id="btnSaveWaTplModal">حفظ القالب</button>
+      <button type="button" class="btn btn-ghost" data-close>إلغاء</button>
+    </div>
+  `);
+  const input = document.getElementById('waModalTplInput');
+  input.value = getWhatsAppTemplate(workshop.id);
+  if (input.value === DEFAULT_WA_TEMPLATE) input.value += '\n';
+  input.focus();
+  input.setSelectionRange(input.value.length, input.value.length);
+  document.getElementById('btnSaveWaTplModal').addEventListener('click', () => {
+    const template = input.value.trim();
+    if (!template) {
+      toast('اكتب نص الرسالة أولًا', 'err');
+      input.focus();
       return;
     }
-    const isGlobal = document.getElementById('waApplyGlobalCheckbox')?.checked || false;
-    saveWhatsAppTemplate(workshop ? workshop.id : null, val, isGlobal);
-
-    // Save custom worker url if changed
-    const workerUrlVal = (document.getElementById('waWorkerUrlSetting')?.value || '').trim();
-    if (workerUrlVal) {
-      localStorage.setItem('erth_wa_worker_url', workerUrlVal);
-    } else {
-      localStorage.removeItem('erth_wa_worker_url');
-    }
-
-    toast('تم حفظ قالب رسائل واتساب بنجاح');
+    localStorage.setItem('erth_wa_tpl_' + workshop.id, personalizedTemplate(template));
     closeModal();
-    if (typeof onSaved === 'function') onSaved();
+    toast('تم حفظ القالب لهذه الورشة');
   });
 }
 
-async function sendWorkshopRegistrantWhatsApp(reg, workshop, callback) {
-  const rawPhone = reg.phone || reg.mobile || '';
-  if (!rawPhone || !rawPhone.trim()) {
-    toast('المسجل لا يملك رقم جوال صالح للإرسال', 'err');
-    if (typeof callback === 'function') callback(false, { error: 'رقم الجوال فارغ' });
-    return;
-  }
-
-  // التحقق من الإرسال المسبق (منع التكرار)
-  if (reg.whatsappStatus === 'sent') {
-    const sentTime = reg.whatsappSentAt ? fmtDateTime(toTs(reg.whatsappSentAt)) : 'وقت سابق';
-    const confirmRes = confirm(
-      `تم إرسال رسالة واتساب لهذا المشارك مسبقاً في (${sentTime}).\n\nهل أنت متأكد من رغبتك في إعادة إرسال الرسالة إليه مرة أخرى؟`
-    );
-    if (!confirmRes) {
-      if (typeof callback === 'function') callback(false, { error: 'تم الإلغاء بواسطة المستخدم' });
-      return;
-    }
-  }
-
-  const tpl = getWhatsAppTemplate(workshop ? workshop.id : null);
-  const messageText = renderWhatsAppMessage(tpl, reg, workshop || {});
-
-  let idToken = '';
-  try {
-    if (auth && auth.currentUser) {
-      idToken = await auth.currentUser.getIdToken();
-    }
-  } catch (tErr) {
-    console.warn('Could not get idToken:', tErr);
-  }
-
-  const workerUrl = getWhatsAppWorkerUrl();
-  toast('جارٍ إرسال رسالة الواتساب عبر OpenWA…');
-
-  try {
-    const resp = await fetch(`${workerUrl}/send-text`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${idToken}`
-      },
-      body: JSON.stringify({
-        registrationId: reg.id,
-        workshopId: workshop ? workshop.id : '',
-        workshopTitle: (workshop && workshop.title) || '',
-        name: reg.name || reg.fullName || '',
-        phone: rawPhone,
-        text: messageText
-      })
-    });
-
-    const resData = await resp.json().catch(() => ({}));
-
-    if (resp.ok && resData.success) {
-      const updatePayload = {
-        whatsappStatus: 'sent',
-        whatsappSentAt: serverTimestamp(),
-        whatsappMessageId: resData.messageId || '',
-        whatsappSentBy: (currentUser && currentUser.email) || 'admin',
-        whatsappError: null
-      };
-
-      try {
-        await updateDoc(doc(db, 'workshop_registrations', reg.id), updatePayload);
-      } catch (fErr) {
-        console.warn('Could not update firestore whatsapp status:', fErr);
-      }
-
-      reg.whatsappStatus = 'sent';
-      reg.whatsappSentAt = new Date();
-      reg.whatsappMessageId = resData.messageId;
-      reg.whatsappError = null;
-
-      toast(`✓ تم إرسال رسالة الواتساب بنجاح إلى ${reg.name || 'المشارك'}`);
-      if (typeof callback === 'function') callback(true, resData);
-    } else {
-      const errMsg = resData.error || `فشل الإرسال (رمز الاستجابة: ${resp.status})`;
-      try {
-        await updateDoc(doc(db, 'workshop_registrations', reg.id), {
-          whatsappStatus: 'failed',
-          whatsappError: errMsg,
-          whatsappFailedAt: serverTimestamp()
-        });
-      } catch (fErr) {}
-
-      reg.whatsappStatus = 'failed';
-      reg.whatsappError = errMsg;
-
-      toast(`✕ ${errMsg}`, 'err');
-      if (typeof callback === 'function') callback(false, resData);
-    }
-  } catch (networkErr) {
-    console.error('WhatsApp send network error:', networkErr);
-    const errText = 'تعذر الاتصال بخدمة الواتساب: ' + (networkErr.message || String(networkErr));
-    toast(`✕ ${errText}`, 'err');
-    if (typeof callback === 'function') callback(false, { error: errText });
-  }
-}
 
 /* ── Modal: View Registrants for a Workshop ── */
 async function openRegistrantsModal(workshop, mainEl) {
@@ -9650,26 +9382,12 @@ async function openRegistrantsModal(workshop, mainEl) {
                 <th>الهوية / الإقامة</th>
                 <th>الجنس</th>
                 <th>تاريخ التسجيل</th>
-                <th>حالة الواتساب</th>
                 <th>الحالة</th>
                 <th>الإجراءات</th>
               </tr>
             </thead>
             <tbody>
               ${rows.map(r => {
-                const waSt = r.whatsappStatus || 'not_sent';
-                let waBadge = '';
-                if (waSt === 'sent') {
-                  waBadge = `<span class="ws-wa-badge sent" style="display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:999px;font-size:10.5px;font-weight:700;background:rgba(46,96,34,.08);color:#2e6022;border:1px solid rgba(46,96,34,.22);"><i class="fab fa-whatsapp"></i> أُرسلت</span>`;
-                } else if (waSt === 'failed') {
-                  waBadge = `<span class="ws-wa-badge failed" style="display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:999px;font-size:10.5px;font-weight:700;background:rgba(220,38,38,.08);color:#b91c1c;border:1px solid rgba(220,38,38,.22);"><i class="fas fa-exclamation-circle"></i> فشل</span>`;
-                } else {
-                  waBadge = `<span class="ws-wa-badge not-sent" style="display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:999px;font-size:10.5px;font-weight:600;background:var(--parchment-3);color:var(--ink-muted);">لم تُرسل</span>`;
-                }
-                const waBtnTitle = waSt === 'sent'
-                  ? 'تم إرسال الرسالة بنجاح — انقر لإعادة الإرسال'
-                  : (waSt === 'failed' ? 'فشل الإرسال — انقر للمحاولة مجدداً' : 'إرسال رسالة واتساب');
-                const waBtnClass = waSt === 'sent' ? 'is-sent' : (waSt === 'failed' ? 'is-failed' : '');
                 return `
                 <tr>
                   <td class="name-cell">${esc(r.name || '—')}</td>
@@ -9678,7 +9396,6 @@ async function openRegistrantsModal(workshop, mainEl) {
                   <td dir="ltr" style="text-align:right;">${esc(r.nationalId || '—')}</td>
                   <td>${esc(r.gender || '—')}</td>
                   <td>${r.createdAt ? fmtEn(toTs(r.createdAt)) : '—'}</td>
-                  <td>${waBadge}</td>
                   <td>
                     ${r.status === 'معتمد'
                       ? '<span class="row-status reviewed">معتمد</span>'
@@ -9687,7 +9404,7 @@ async function openRegistrantsModal(workshop, mainEl) {
                   <td>
                     <div class="row-actions" style="align-items:center;">
                       <button class="ok" data-reg-edit="${r.id}" style="background:var(--parchment-2);color:var(--ink-mid);border:1px solid var(--line);">تعديل</button>
-                      <button type="button" class="ws-btn-wa ${waBtnClass}" data-reg-wa-send="${r.id}" title="${waBtnTitle}"><i class="fab fa-whatsapp"></i></button>
+                      ${workshopWhatsAppButton(r)}
                       ${r.status !== 'معتمد'
                         ? `<button class="ok" data-reg-approve="${r.id}">اعتماد</button>`
                         : ''}
@@ -9747,24 +9464,7 @@ async function openRegistrantsModal(workshop, mainEl) {
     }
 
     // Row Actions: WhatsApp / Edit / Approve / Delete
-    modalContent.querySelectorAll('[data-reg-wa-send]').forEach(b => {
-      b.addEventListener('click', async () => {
-        const id = b.dataset.regWaSend;
-        const regObj = wRegs.find(r => r.id === id);
-        if (!regObj) return;
-
-        b.disabled = true;
-        b.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
-        b.setAttribute('title', 'جارٍ إرسال رسالة الواتساب…');
-
-        await sendWorkshopRegistrantWhatsApp(regObj, workshop, async () => {
-          b.disabled = false;
-          b.innerHTML = '<i class="fab fa-whatsapp"></i>';
-          renderModalBody();
-          vWorkshops(mainEl);
-        });
-      });
-    });
+    bindWorkshopWhatsApp(modalContent, wRegs, workshop);
 
     modalContent.querySelectorAll('[data-reg-edit]').forEach(b => {
       b.addEventListener('click', () => {
