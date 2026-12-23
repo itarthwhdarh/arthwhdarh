@@ -228,46 +228,112 @@ service cloud.firestore {
 
     // ════════════════ الموقع العام ولوحة الإدارة (/admin) ════════════════
 
+    // صلاحيات لوحة الموقع مستقلة عن بوابة الموظفين.
+    function panelOwner() {
+      return signedIn() && request.auth.uid == 'dDcYQljmYFR1gq6cD0lG3wBaHys2'
+        && request.auth.token.get('email', '').lower() == '2falilh2@gmail.com';
+    }
+    function hasSection(section) {
+      return panelOwner() || (signedIn()
+        && exists(/databases/$(database)/documents/admin_accounts/$(request.auth.uid))
+        && sectionEnabled(get(/databases/$(database)/documents/admin_accounts/$(request.auth.uid)).data, section));
+    }
+    function sectionEnabled(account, section) {
+      return account.enabled == true && account.email == request.auth.token.get('email', '').lower()
+        && section in account.sections;
+    }
+    match /admin_accounts/{uid} {
+      allow get: if panelOwner() || (signedIn() && request.auth.uid == uid);
+      allow list: if panelOwner();
+      allow create, update: if panelOwner() && uid != request.auth.uid
+        && request.resource.data.keys().hasOnly(['name','email','enabled','sections','createdAt','updatedAt','managed'])
+        && request.resource.data.name is string && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 100 && request.resource.data.email is string
+        && request.resource.data.email.lower() != '2falilh2@gmail.com'
+        && request.resource.data.enabled is bool && request.resource.data.managed is bool
+        && request.resource.data.sections is list && request.resource.data.sections.size() > 0
+        && request.resource.data.sections.hasOnly(['notifications','inbox','news','workshops','trainers',
+          'careers','volunteer_program','volunteers','crafts','global_db','settings'])
+        && request.resource.data.updatedAt == request.time
+        && (resource == null || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','enabled','sections','updatedAt']));
+      allow delete: if panelOwner() && uid != request.auth.uid;
+    }
+
+    // ── رسائل التواصل ──
+    match /contact_messages/{id} {
+      function validText(value, maximum) {
+        return value is string && value.size() <= maximum && value.matches('(?s).*\\S.*');
+      }
+      allow create: if request.resource.data.keys().hasOnly(['name','phone','subject','body','status','createdAt'])
+        && validText(request.resource.data.name, 100)
+        && validText(request.resource.data.subject, 160)
+        && validText(request.resource.data.body, 3000)
+        && request.resource.data.phone is string
+        && request.resource.data.phone.matches('[+][1-9][0-9]{7,14}')
+        && (!request.resource.data.phone.matches('[+]966.*') || request.resource.data.phone.matches('[+]9665[0-9]{8}'))
+        && request.resource.data.status == 'new'
+        && request.resource.data.createdAt == request.time;
+      allow delete: if panelOwner();
+      allow read: if hasSection('inbox');
+      allow update: if hasSection('inbox')
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.status in ['new','pending','done'];
+    }
+
     // ── المتطوعون ──
     match /volunteers/{id} {
       allow create: if true;
-      allow read, update, delete: if isSiteAdmin();
+      allow read: if (panelOwner() ||
+        (hasSection('volunteers') && resource.data.type == 'صديق الجمعية') ||
+        (hasSection('volunteer_program') && resource.data.type == 'برنامج التطوع'));
+      allow update: if panelOwner() || (request.resource.data.type == resource.data.type && (panelOwner() ||
+        (hasSection('volunteers') && resource.data.type == 'صديق الجمعية') ||
+        (hasSection('volunteer_program') && resource.data.type == 'برنامج التطوع')));
+      allow delete: if panelOwner();
     }
 
     // ── الحرف والأعمال اليدوية ──
     match /crafts/{id} {
       allow create: if true;
-      allow read, update, delete: if isSiteAdmin();
+      allow read, update: if hasSection('crafts');
+      allow delete: if panelOwner();
     }
 
     // ── الورش التدريبية ──
     match /workshops/{id} {
       allow read: if true;
-      allow create, delete: if isSiteAdmin();
-      allow update: if isSiteAdmin() ||
+      allow create: if hasSection('workshops');
+      allow delete: if panelOwner();
+      allow update: if hasSection('workshops') ||
                     (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['registeredCount']));
     }
 
     // ── الفرص التطوعية ──
     match /volunteerOpportunities/{id} {
       allow read: if true;
-      allow create, update, delete: if isSiteAdmin();
+      allow create, update: if hasSection('volunteer_program');
+      allow delete: if panelOwner();
     }
 
     // ── طلبات التطوع ──
     match /volunteer_applications/{id} {
       allow create: if true;
-      allow read, update, delete: if isSiteAdmin();
+      allow read, update: if hasSection('volunteer_program');
+      allow delete: if panelOwner();
     }
 
     // ── تسجيلات الورش التدريبية ──
     match /workshop_registrations/{id} {
       allow create: if true;
-      allow update, delete: if isSiteAdmin();
+      allow update: if panelOwner() || (hasSection('workshops') &&
+        (!request.resource.data.diff(resource.data).affectedKeys().hasAny(
+          ['certificateAvailable','certificateFile','certificateChunks','certificateName','certificateSize','certificateUploadedAt'])
+         || (resource.data.get('certificateAvailable',false) != true && request.resource.data.certificateAvailable == true)));
+      allow delete: if panelOwner();
       // قراءة المستند الفردي مباشرة محصورة بالمدير فقط
-      allow get: if isSiteAdmin();
+      allow get: if hasSection('workshops');
       // الاستعلام محصور بالمدير أو للمشارك للتحقق من التسجيل المسبق أو الاستبيان بحد أقصى مستندين لورشة العمل
-      allow list: if isSiteAdmin() || (
+      allow list: if hasSection('workshops') || (
         request.query.limit <= 2 &&
         resource.data.workshopId != null
       );
@@ -277,7 +343,9 @@ service cloud.firestore {
     match /workshop_images/{id} {
       // القراءة عامة (تظهر في تقرير الورشة)؛ الكتابة للإدارة فقط
       allow read: if true;
-      allow write: if isSiteAdmin();
+      allow create: if hasSection('workshops');
+      allow update: if panelOwner();
+      allow delete: if panelOwner();
     }
 
     // ── قطع ملفات الشهادات (certificate_chunks) — تخزين PDF مقسّم لتجاوز حد مستند Firestore ──
@@ -285,7 +353,9 @@ service cloud.firestore {
       // جلب قطعة واحدة بمعرفها المحدد متاح للمشارك لتحميل شهادته (المعرفات عشوائية غير قابلة للتخمين)
       allow get: if true;
       // سرد جميع القطع والكتابة محصوران بالإدارة فقط
-      allow list, write: if isSiteAdmin();
+      allow list, create: if hasSection('workshops');
+      allow update: if panelOwner();
+      allow delete: if panelOwner();
     }
 
     // ════════════════ نظام التوظيف (Careers) ════════════════
@@ -293,9 +363,10 @@ service cloud.firestore {
     // ── الوظائف (jobs) ──
     match /jobs/{id} {
       // الزوار يقرؤون الوظائف المنشورة فقط؛ المسودة والمخفية والمنتهية للإدارة فقط.
-      allow read: if resource.data.status == 'published' || isSiteAdmin();
+      allow read: if resource.data.status == 'published' || hasSection('careers');
       // الإنشاء والتعديل والحذف محصور بالإدارة فقط
-      allow create, update, delete: if isSiteAdmin();
+      allow create, update: if hasSection('careers');
+      allow delete: if panelOwner();
     }
 
     // ── طلبات التوظيف (jobApplications) ──
@@ -313,7 +384,8 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/jobs/$(request.resource.data.jobId))
         && get(/databases/$(database)/documents/jobs/$(request.resource.data.jobId)).data.status == 'published';
       // لا يقرأ الزائر أي طلب (بما فيها طلبه) ولا يسرده ولا يعدّله — للإدارة فقط (خصوصية المتقدمين)
-      allow get, list, update, delete: if isSiteAdmin();
+      allow get, list, update: if hasSection('careers');
+      allow delete: if panelOwner();
     }
 
     // ── فهرس منع تكرار البريد الإلكتروني لكل وظيفة (مغلق عن القراءة العامة) ──
@@ -328,7 +400,7 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/jobs/$(request.resource.data.jobId))
         && get(/databases/$(database)/documents/jobs/$(request.resource.data.jobId)).data.status == 'published';
       allow get, list, update: if false;
-      allow delete: if isSiteAdmin();
+      allow delete: if panelOwner();
     }
 
     // ── قطع ملفات السير الذاتية (jobApplication_chunks) — PDF مقسّم ──
@@ -339,25 +411,36 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/jobs/$(request.resource.data.jobId))
         && get(/databases/$(database)/documents/jobs/$(request.resource.data.jobId)).data.status == 'published';
       // قراءة وسرد وحذف السير الذاتية محصور بالإدارة فقط (لا روابط عامة)
-      allow get, list, update, delete: if isSiteAdmin();
+      allow get, list, update: if hasSection('careers');
+      allow delete: if panelOwner();
     }
 
     // ── الأخبار والمقالات ──
     match /news/{id} {
       allow read: if true;
-      allow create, update, delete: if isSiteAdmin();
+      allow create, update: if hasSection('news');
+      allow delete: if panelOwner();
     }
 
     // ── إعدادات الموقع العام ──
     match /settings/{id} {
       allow read: if true;
-      allow write: if isSiteAdmin();
+      allow create: if panelOwner();
+      allow update: if panelOwner() || (id == 'site' && (
+        (hasSection('settings') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['maintenance'])) ||
+        (hasSection('careers') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['careersEnabled'])) ||
+        (hasSection('workshops') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['workshopsEnabled'])) ||
+        (hasSection('volunteer_program') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
+          ['volunteerOpportunitiesCount','volunteerOpportunitiesCountUpdatedAt','volunteerOpportunitiesCountUpdatedBy']))
+      ));
+      allow delete: if panelOwner();
     }
 
     // ── إشعارات الأدمن (طلب تسجيل زوار الموقع العام) ──
     match /admin_notifications/{id} {
       allow create: if true;
-      allow read, update, delete: if isSiteAdmin();
+      allow read, update: if hasSection('notifications');
+      allow delete: if panelOwner();
     }
 
     // ════════════════ قاعدة بيانات المدربين والمدربات (/trainers/) ════════════════
@@ -425,7 +508,8 @@ service cloud.firestore {
         && existsAfter(/databases/$(database)/documents/trainer_phones/$(request.resource.data.phone))
         && getAfter(/databases/$(database)/documents/trainer_phones/$(request.resource.data.phone)).data.trainerId == id;
 
-      allow get, list, update, delete: if isSiteAdmin();
+      allow get, list, update: if hasSection('trainers');
+      allow delete: if panelOwner();
     }
 
     // ── قطع ملفات السير الذاتية للمدربين والمدربات (trainer_cv_chunks) ──
@@ -439,7 +523,8 @@ service cloud.firestore {
         && request.resource.data.data is string
         && request.resource.data.data.size() <= 700000
         && existsAfter(/databases/$(database)/documents/trainers/$(request.resource.data.trainerId));
-      allow get, list, update, delete: if isSiteAdmin();
+      allow get, list, update: if hasSection('trainers');
+      allow delete: if panelOwner();
     }
 
     // ── فهرس منع تكرار أرقام الجوال للمدربين (مغلق عن القراءة العامة بالكامل) ──
@@ -454,7 +539,7 @@ service cloud.firestore {
         && existsAfter(/databases/$(database)/documents/trainers/$(request.resource.data.trainerId));
 
       allow get, list, update: if false;
-      allow delete: if isSiteAdmin();
+      allow delete: if panelOwner();
     }
 
     // ── الاستبيانات الخاصة بورش العمل (surveys) ──
@@ -462,7 +547,10 @@ service cloud.firestore {
       // قراءة الاستبيان متاحة للجمهور (لقراءة الاستبيانات المنشورة) وللمدير
       allow read: if true;
       // الإنشاء والتعديل والحذف محصور بالإدارة فقط
-      allow create, update, delete: if isSiteAdmin();
+      allow create: if hasSection('workshops');
+      allow update: if panelOwner() || (hasSection('workshops') &&
+        request.resource.data.get('questions', []).size() >= resource.data.get('questions', []).size());
+      allow delete: if panelOwner();
     }
 
     // ── إجابات الاستبيانات (survey_responses) ──
@@ -474,13 +562,15 @@ service cloud.firestore {
       // تتيح فحص وجود إجابة سابقة بالمعرف المحدد فقط لمنع التكرار قبل تعبئة الأسئلة
       allow get: if true;
       // قراءة التقييمات الشاملة والإحصائيات وتعديلها وحذفها محصورة بمديري النظام لحفظ الخصوصية
-      allow list, update, delete: if isSiteAdmin();
+      allow list, update: if hasSection('workshops');
+      allow delete: if panelOwner();
     }
 
     // ── حسابات مديري النظام ومستخدمي لوحة الإدارة ──
     match /users/{uid} {
-      allow read: if signedIn() && (request.auth.uid == uid || isSiteAdmin());
-      allow write: if isSiteAdmin();
+      allow read: if signedIn() && (request.auth.uid == uid || panelOwner());
+      allow create, update: if panelOwner();
+      allow delete: if panelOwner();
     }
 
     // ════════════════ سحابة إرث وحضارة (Cloud Platform) ════════════════

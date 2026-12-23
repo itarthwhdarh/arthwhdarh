@@ -1,0 +1,64 @@
+body:not(.panel-owner) [data-owner-only]{display:none!important}
+.staff-home {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:14px;margin-top:24px}
+.staff-home button {display:flex;align-items:center;gap:15px;background:white;border:1px solid var(--line);color:var(--ink);font-size:16px;font-weight:700;border-radius:10px;padding:24px;text-align:start}
+.staff-home button:hover {background:#fbf8f2;border-color:var(--gold-soft)}
+.staff-home svg {width:24px;height:24px;color:var(--gold-deep)}
+.access-head,.access-actions,.access-toolbar,.access-more,.access-footer {display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+.access-head,.access-more {justify-content:space-between}
+.access-head h1 {font-size:26px;margin-bottom:6px}
+.access-toolbar {margin:26px 0 16px;font-size:14px;color:var(--ink-mid)}
+.access-toolbar input {flex:1 1 245px;max-width:410px}
+.access-toolbar :is(select,input),#accessForm select {padding:10px 12px;border:1px solid #dce0e6;border-radius:7px;background:#fff;min-height:42px;min-width:0;font-size:14px}
+.access-toolbar span {margin-inline-start:auto}
+.access-row {display:grid;grid-template-columns:minmax(185px,1fr) 1.4fr 76px 134px;align-items:center;gap:20px;padding:20px 22px;border:1px solid var(--line);background:white;border-radius:10px;margin-bottom:10px}
+.access-row:first-child:has(.access-self) {background:#fcfaf6;border-color:#e9ddcc}
+.access-person {display:grid;gap:5px;overflow-wrap:anywhere}
+.access-person bdi {font-size:13px;text-align:right;color:var(--ink-mid)}
+.access-row button {justify-content:center;padding:10px}
+.access-scope,.access-self {font-size:14px;color:var(--ink-mid);line-height:1.75}
+.access-self {text-align:center;font-weight:700}
+.access-status {color:#18624a;background:#e8f5ee;border-radius:6px;text-align:center;font-weight:700;font-size:13px;padding:5px}
+.access-status.off {color:#6a4d25;background:#f6efe3}
+.modal-shroud:has(#accessForm) {padding:12px;align-items:center}
+.modal:has(#accessForm) {padding:24px 28px 0;max-width:690px;max-height:calc(100dvh - 24px);overflow:auto;overscroll-behavior:contain}
+#accessForm {display:grid;gap:16px}
+#accessForm .modal-head {margin:0}
+#accessForm h2,#removeAccess h2 {font-size:22px}
+#accessForm .field {font-size:14px;font-weight:600;min-width:0}
+#accessForm input {min-width:0}
+#accessForm input[readonly] {background:#f4f5f8}
+.access-fields,.access-options {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.access-enabled,.access-options label,#removeAccess label {display:flex;align-items:center;gap:10px;cursor:pointer;font-size:14px;line-height:1.6}
+.access-enabled {padding:12px 14px;background:#f9f6ef;border-radius:8px;font-weight:700;justify-content:space-between;flex-direction:row-reverse}
+#accessForm input[type=checkbox],#removeAccess input {width:18px;height:18px;flex:none;accent-color:#21664e;cursor:pointer}
+#accessForm input[role=switch] {appearance:none;background:#83899a;border-radius:22px;width:44px;height:26px;padding:3px}
+#accessForm input[role=switch]:checked {background:#21664e}
+#accessForm input[role=switch]::before {content:"";display:block;width:20px;height:20px;border-radius:50%;background:white}
+#accessForm input[role=switch]:checked::before {transform:translateX(-18px)}
+#accessForm fieldset {border:0;min-width:0}
+#accessForm legend {font-size:16px;font-weight:700;margin-bottom:8px}
+.access-options {gap:4px 14px}
+.access-options label {padding:8px;border-radius:6px;min-height:42px}
+.access-options label:hover,.access-options label:has(:checked) {background:#f3f7f5}
+#accessForm small {display:block;color:var(--ink-mid);font-size:12px;line-height:1.65}
+.access-link {display:grid;gap:10px}
+.access-link button {justify-self:start}
+.access-more button {border:0;background:none;color:var(--ink-mid);font-size:14px;padding:8px 0;text-decoration:underline;text-underline-offset:4px}
+#removeStaff,#accessForm [role=alert],#removeAccess [role=alert] {color:#ae2f2f;font-size:14px}
+#accessForm [role=alert]:empty {display:none}
+.access-footer {position:sticky;bottom:0;background:white;border-top:1px solid var(--line);padding:14px 0}
+#removeAccess p,#removeAccess label {line-height:1.8;margin:14px 0;overflow-wrap:anywhere}
+@media(max-width:950px){
+ .access-row {grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:16px}
+ .access-status {grid-area:1/2;min-width:64px}
+ .access-row button,.access-self {grid-column:1/-1}
+ .access-scope {grid-column:1/-1}
+}
+@media(max-width:580px){
+ .modal:has(#accessForm){padding:18px 16px 0}
+ .access-fields,.access-options {grid-template-columns:minmax(0,1fr)}
+ .access-actions {width:100%}
+ .access-actions button {flex:1;justify-content:center;padding-inline:8px}
+ .access-head h1 {font-size:22px}
+ #accessForm .field input,.access-toolbar input {font-size:16px}
+}

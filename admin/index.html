@@ -15,6 +15,8 @@
     <link href="/assets/fonts/effra.css" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css"/>
 <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
+<link rel="stylesheet" href="/admin/inbox.css">
+<link rel="stylesheet" href="/admin/accounts.css">
 <style>
 :root{
   --parchment:#ffffff; --parchment-2:#f8f9fc; --parchment-3:#f1f3f8;
@@ -2338,6 +2340,8 @@ table.data tbody tr:hover{background:rgba(192,154,98,.06);}
     <div class="view active" id="view-home"></div>
     <div class="view" id="view-notifications"></div>
     <div class="view" id="view-news"></div>
+    <div class="view" id="view-accounts"></div>
+    <div class="view" id="view-inbox"></div>
     <div class="view" id="view-workshops"></div>
     <div class="view" id="view-trainers"></div>
     <div class="view" id="view-careers"></div>
@@ -2394,8 +2398,8 @@ table.data tbody tr:hover{background:rgba(192,154,98,.06);}
 import { initializeApp }  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
   getFirestore, collection, doc,
-  getDocs, getDoc, addDoc, setDoc, updateDoc, deleteDoc,
-  query, where, orderBy, limit, onSnapshot, serverTimestamp, increment, writeBatch
+  getDocs, getDoc, addDoc, setDoc, updateDoc, deleteDoc as removeDocument,
+  query, where, orderBy, limit, onSnapshot, serverTimestamp, increment, writeBatch as makeBatch
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import {
   getAuth, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, signOut, onAuthStateChanged, updatePassword
@@ -2532,70 +2536,85 @@ async function smartImageToBase64(file) {
   return dataUrl;
 }
 
-/* ── Allowed Admin Accounts Verification ── */
-async function isAuthorizedAdmin(user) {
-  if (!user || !user.email) return false;
+import { isOwner, createAccounts } from '/admin/accounts.js';
 
-  const emailLower = (user.email || '').toLowerCase().trim();
-  
-  // 1. Explicit admin emails
-  const allowedAdminEmails = [
-    "2falilh2@gmail.com",
-    "it@arthwhdarh.com",
-    "info@arthwhdarh.com"
-  ];
-  if (allowedAdminEmails.includes(emailLower)) return true;
-
-  // 2. Explicit master UID
-  if (user.uid === "dDcYQljmYFR1gq6cD0lG3wBaHys2") return true;
-
-  // 3. Firestore role check in users collection
-  try {
-    const adminRoles = ["admin", "tech_admin", "executive", "hr", "general_manager", "board_chairman", "exec", "manager"];
-    
-    // Check users collection
-    const userSnap = await getDoc(doc(db, "users", user.uid));
-    if (userSnap.exists()) {
-      const uData = userSnap.data();
-      if (uData.isTechAdmin === true || uData.isAdmin === true || adminRoles.includes(uData.role)) {
-        return true;
-      }
-    }
-
-    // If official domain account
-    if (emailLower.endsWith("@arthwhdarh.com")) {
-      return true;
-    }
-  } catch (err) {
-    console.warn('[Admin Authorization Check Warning]:', err);
+let currentUser = null;
+let sections = new Set();
+let stopAccess, stopNotifications;
+let loginMessage = '';
+const owner = () => isOwner(currentUser);
+function canOpen(id) {
+  return !!currentUser && (owner() || id === 'home' || (id !== 'accounts' && sections.has(id)));
+}
+document.addEventListener('click', event => {
+  if (event.target.closest('[data-owner-only]') && !owner()) {
+    event.preventDefault();
+    event.stopImmediatePropagation();
   }
-
-  return false;
+}, true);
+function requireOwner() {
+  if (!owner()) throw new Error('الحذف متاح للمدير الرئيسي فقط');
 }
 
-/* ── Auth state ── */
-let currentUser = null;
-
-onAuthStateChanged(auth, async (user) => {
-  if (user) {
-    const isAuthorized = await isAuthorizedAdmin(user);
-
-    if (isAuthorized) {
-      currentUser = user;
-      showApp(user);
-    } else {
-      console.warn('Unauthorized access attempt by:', user.email, user.uid);
-      await signOut(auth);
-      currentUser = null;
-      showLogin('الحساب غير مصرح له بالوصول إلى لوحة الإدارة. ليس لديك الصلاحيات الكافية.', true);
-    }
-  } else {
-    currentUser = null;
-    showLogin();
+function activateAccess(user, allowed) {
+  if (user.uid !== auth.currentUser?.uid) return;
+  if (currentUser) {
+    if (currentUser.uid !== user.uid || JSON.stringify([...sections]) !== JSON.stringify(allowed)) location.reload();
+    return;
   }
+  currentUser = user;
+  sections = new Set(allowed);
+  document.body.classList.toggle('panel-owner', owner());
+  document.querySelector('.wrole').textContent = owner() ? 'المدير الرئيسي' : 'موظف';
+  showApp(user);
+}
+
+async function denyPanel(user, message) {
+  if (auth.currentUser?.uid !== user.uid) return;
+  loginMessage = message;
+  await signOut(auth);
+}
+
+onAuthStateChanged(auth, user => {
+  stopAccess?.();
+  stopAccess = null;
+  if (!user) {
+    const wasOpen = !!currentUser;
+    currentUser = null;
+    sections.clear();
+    document.body.classList.remove('panel-owner');
+    showLogin(loginMessage);
+    loginMessage = '';
+    if (wasOpen) location.reload();
+    return;
+  }
+  if (isOwner(user)) return activateAccess(user, []);
+  stopAccess = onSnapshot(doc(db,'admin_accounts',user.uid), {includeMetadataChanges:true}, snapshot => {
+    if (snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites) return;
+    const account = snapshot.data();
+    if (!account?.enabled || account.email !== user.email?.toLowerCase() || !Array.isArray(account.sections) || !account.sections.length) {
+      return denyPanel(user,'لا توجد صلاحية نشطة لهذا الحساب. تواصل مع المدير الرئيسي.');
+    }
+    activateAccess(user, account.sections);
+  }, () => denyPanel(user,'تعذّر التحقق من صلاحيات الحساب. راجع قواعد فايربيس.'));
 });
 
+function deleteDoc(ref) {
+  requireOwner();
+  return removeDocument(ref);
+}
+function writeBatch(db) {
+  const batch = makeBatch(db);
+  const remove = batch.delete.bind(batch);
+  batch.delete = ref => { requireOwner(); return remove(ref); };
+  return batch;
+}
+
 function showLogin(msg = '', isError = true){
+  stopNotifications?.();
+  _trainerWatchUnsub?.();
+  accounts.leave();
+  inbox.stop();
   const ls = document.getElementById('loginScreen');
   if (ls) {
     ls.classList.remove('hidden');
@@ -2629,6 +2648,7 @@ function showLogin(msg = '', isError = true){
 }
 
 function showApp(user){
+  if(canOpen('inbox')) inbox.watch();
   const ls = document.getElementById('loginScreen');
   if (ls) {
     ls.classList.add('hidden');
@@ -2643,9 +2663,9 @@ function showApp(user){
   const sbAvatar = document.getElementById('sidebarAvatar');
   if (sbAvatar) sbAvatar.textContent = (em.charAt(0) || 'أ').toUpperCase();
 
-  if(!appBooted){ appBooted=true; bootApp(); startNotifWatch(); }
-  if(!_trainerWatchUnsub){ startTrainerWatch(); }
-  if('Notification' in window && Notification.permission === 'default'){
+  if(!appBooted){ appBooted=true; bootApp(); if(canOpen('notifications')) startNotifWatch(); }
+  if(canOpen('trainers') && !_trainerWatchUnsub){ startTrainerWatch(); }
+  if(canOpen('notifications') && 'Notification' in window && Notification.permission === 'default'){
     const banner = document.getElementById('notifBanner');
     if (banner) banner.classList.add('show');
   }
@@ -2691,7 +2711,7 @@ function startNotifWatch(){
     orderBy('createdAt','desc'),
     limit(20)
   );
-  onSnapshot(q, snap => {
+  stopNotifications = onSnapshot(q, snap => {
     let freshCount = 0;
     snap.docChanges().forEach(ch => {
       if(ch.type !== 'added') return;
@@ -2784,22 +2804,7 @@ if (emailFormEl && !emailFormEl.dataset.bound) {
     if (txtEl) txtEl.textContent = 'جارٍ تسجيل الدخول…';
 
     try {
-      const userCredential = await signInWithEmailAndPassword(auth, email, password);
-      const user = userCredential.user;
-
-      const isAuthorized = await isAuthorizedAdmin(user);
-      if (!isAuthorized) {
-        console.warn('Unauthorized Email/Password login:', user.email, user.uid);
-        await signOut(auth);
-        currentUser = null;
-        if (errEl) {
-          errEl.textContent = 'الحساب غير مصرح له بالوصول إلى لوحة الإدارة. ليس لديك الصلاحيات الكافية.';
-          errEl.style.display = 'block';
-          errEl.style.background = '#fef2f2';
-          errEl.style.borderColor = '#fecaca';
-          errEl.style.color = '#b91c1c';
-        }
-      }
+      await signInWithEmailAndPassword(auth, email, password);
     } catch (error) {
       console.error('Email Sign-In Error:', error);
       let errMsg = 'حدث خطأ أثناء تسجيل الدخول. يرجى المحاولة لاحقاً.';
@@ -2864,22 +2869,7 @@ if (googleBtnEl && !googleBtnEl.dataset.bound) {
     if (txt) txt.textContent = 'جارٍ الاتصال بـ Google…';
 
     try {
-      const result = await signInWithPopup(auth, googleProvider);
-      const user = result.user;
-      
-      const isAuthorized = await isAuthorizedAdmin(user);
-
-      if (!isAuthorized) {
-        console.warn('Unauthorized Google login:', user.email, user.uid);
-        await signOut(auth);
-        if (errEl) {
-          errEl.textContent = 'الحساب غير مصرح له بالوصول إلى لوحة الإدارة. ليس لديك الصلاحيات الكافية.';
-          errEl.style.display = 'block';
-          errEl.style.background = '#fef2f2';
-          errEl.style.borderColor = '#fecaca';
-          errEl.style.color = '#b91c1c';
-        }
-      }
+      await signInWithPopup(auth, googleProvider);
     } catch (error) {
       console.error('Google Sign-In Error:', error);
       if (errEl) {
@@ -2913,9 +2903,6 @@ async function performLogout() {
       _trainerWatchPrimed = false;
     }
     await signOut(auth);
-    currentUser = null;
-    Object.keys(loaded).forEach(k => { loaded[k] = false; });
-    showLogin('تم تسجيل الخروج بنجاح.', false);
   } catch(err) {
     console.error('Logout error:', err);
   }
@@ -2931,7 +2918,26 @@ if (logoutBtnEl && !logoutBtnEl.dataset.bound) {
 const C={news:[],volunteers:[],volunteer_applications:[],crafts:[],workshops:[],trainers:[],volunteerOpportunities:[],workshop_registrations:[],surveys:[],survey_responses:[],jobs:[],jobApplications:[],admin_notifications:[],notifications:[],settings:{}};
 const loaded={news:false,volunteers:false,volunteer_applications:false,crafts:false,workshops:false,trainers:false,volunteerOpportunities:false,workshop_registrations:false,surveys:false,survey_responses:false,jobs:false,jobApplications:false,admin_notifications:false,notifications:false,settings:false};
 
+const sectionOf = {
+  news:'news', crafts:'crafts', workshops:'workshops', workshop_registrations:'workshops',
+  surveys:'workshops', survey_responses:'workshops', volunteer_applications:'volunteer_program',
+  volunteerOpportunities:'volunteer_program', jobs:'careers', jobApplications:'careers',
+  trainers:'trainers', admin_notifications:'notifications', contact_messages:'inbox'
+};
 async function loadCol(col){
+  if (col !== 'volunteers' && !canOpen(sectionOf[col])) return [];
+  if (col==='volunteers' && !owner()) {
+    const types = [];
+    if (canOpen('volunteer_program')) types.push('برنامج التطوع');
+    if (canOpen('volunteers')) types.push('صديق الجمعية');
+    if (!types.length) return [];
+    if (!loaded.volunteers) {
+      const results = await Promise.all(types.map(type=>getDocs(query(collection(db,col),where('type','==',type)))));
+      C.volunteers = results.flatMap(s=>s.docs.map(d=>({...d.data(),id:d.id})));
+      loaded.volunteers = true;
+    }
+    return C.volunteers;
+  }
   if(loaded[col]) return C[col];
   try {
     let snap;
@@ -2964,10 +2970,21 @@ async function loadSettings(){
   return C.settings;
 }
 
+import { createInbox } from '/admin/inbox.js';
+let inboxNew = 0;
+const inbox = createInbox(db, esc, toast, count => {
+  inboxNew = count;
+  renderNav();
+});
+function iInbox() {
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg>';
+}
+
 /* ── Routes ── */
 const ROUTES=[
   {id:'home',          label:'الرئيسية',          icon:iHome},
   {id:'notifications', label:'الإشعارات',         icon:iBell,      badge:'nNew'},
+  {id:'inbox',         label:'رسائل التواصل',      icon:iInbox,     badge:'inboxNew'},
   {id:'news',          label:'إدارة الأخبار',     icon:iNews},
   {id:'workshops',     label:'ورش العمل',         icon:iTools,     badge:'wNew'},
   {id:'trainers',      label:'المدربون والمدربات', icon:iTrainers, badge:'trNew'},
@@ -2976,9 +2993,11 @@ const ROUTES=[
   {id:'volunteers',    label:'أصدقاء الجمعية',    icon:iUsers,     badge:'vNew'},
   {id:'crafts',        label:'بيدي حرفة',         icon:iCraft,     badge:'cNew'},
   {id:'global_db',     label:'قاعدة البيانات',    icon:iDatabase},
+  {id:'accounts',      label:'الحسابات والصلاحيات', icon:iUsers},
   {id:'settings',      label:'الإعدادات',         icon:iCog},
 ];
 let route='home', appBooted=false;
+const accounts = createAccounts({db,auth,showModal,closeModal,toast,esc,escA,routes:ROUTES});
 
 async function renderNav(){
   const vpNew=(C.volunteers||[]).filter(v=>(v.type==='برنامج التطوع'||v.program==='برنامج التطوع'||(!v.type&&v.category!=='أصدقاء الجمعية'))&&v.type!=='صديق الجمعية'&&!v.reviewed&&!v.isPhoneIndex).length;
@@ -2990,11 +3009,13 @@ async function renderNav(){
   const trNew=(C.trainers||[]).filter(t=>(t.status||'new')==='new').length;
   const nNotifs = (C.admin_notifications || C.notifications || []);
   const nNew = nNotifs.filter(n => !n.read && n.status !== 'read').length + vpNew + vNew + cNew + wNew + vaNew + jNew + trNew;
-  const bags={vpNew,vNew,cNew,wNew,jNew,trNew,nNew};
-  document.getElementById('navList').innerHTML=ROUTES.map(r=>{
+  const bags={inboxNew,vpNew,vNew,cNew,wNew,jNew,trNew,nNew};
+  document.getElementById('navList').innerHTML=ROUTES.filter(r=>canOpen(r.id)).map(r=>{
     const active=r.id===route?'active':'';
     const cnt=r.badge?bags[r.badge]:0;
-    const badge=cnt>0?`<span class="nbadge">${cnt}</span>`:'';
+    const badge=r.id==='inbox' && cnt===null
+      ? '<span class="nbadge" title="تعذّر تحميل عدد الرسائل" aria-label="تعذّر تحميل عدد الرسائل">!</span>'
+      : cnt>0?`<span class="nbadge">${cnt}</span>`:'';
     return `<li><button class="nav-item ${active}" data-route="${r.id}">
       <span class="ni">${r.icon()}</span>
       <span class="nlbl">${r.label}</span>${badge}
@@ -3008,6 +3029,7 @@ async function renderNav(){
 
   // Click on topbar bell opens notifications
   const bellBtn = document.getElementById('bellBtn');
+  if(bellBtn) bellBtn.style.display = canOpen('notifications') ? '' : 'none';
   if(bellBtn && !bellBtn.dataset.bound) {
     bellBtn.dataset.bound = 'true';
     bellBtn.addEventListener('click', () => goTo('notifications'));
@@ -3015,6 +3037,9 @@ async function renderNav(){
 }
 
 async function goTo(r){
+  if (!canOpen(r) || !ROUTES.some(item => item.id===r)) return;
+  if (route === 'accounts') accounts.leave();
+  if (route === 'inbox') inbox.leave();
   route=r;
   document.getElementById('crumbCur').textContent=ROUTES.find(x=>x.id===r)?.label||'';
   await renderNav();
@@ -3036,11 +3061,14 @@ function loadingHTML(){
 }
 
 async function renderView(r){
+  if (!canOpen(r) || route !== r) return;
   const el=document.getElementById('view-'+r);
   el.innerHTML=loadingHTML();
   if(r==='home')              await vHome(el);
   else if(r==='notifications') await vNotifications(el);
   else if(r==='news')         await vNews(el);
+  else if(r==='accounts')     accounts.open(el);
+  else if(r==='inbox')        inbox.open();
   else if(r==='workshops')    await vWorkshops(el);
   else if(r==='trainers')     await vTrainers(el);
   else if(r==='careers')      await vCareers(el);
@@ -3057,6 +3085,16 @@ function bootApp(){ renderNav(); goTo('home'); }
    HOME
 ════════════════════════════════ */
 async function vHome(el){
+  if (!owner()) {
+    el.innerHTML = '<h1>لوحة الإدارة</h1><p class="page-sub">اختر القسم الذي ترغب في إدارته.</p><div class="staff-home"></div>';
+    for (const item of ROUTES.filter(r => r.id !== 'home' && canOpen(r.id))) {
+      const link = document.createElement('button');
+      link.innerHTML = item.icon() + '<span>' + item.label + '</span>';
+      link.onclick = () => goTo(item.id);
+      el.querySelector('.staff-home').append(link);
+    }
+    return;
+  }
   const [news,vols,crafts,workshops,apps,trainers]=await Promise.all([
     loadCol('news'),
     loadCol('volunteers'),
@@ -3176,7 +3214,7 @@ function ncHTML(n){
         </span>
         <span class="spacer"></span>
         <button class="btn btn-ghost btn-sm" data-en="${escA(n.id)}">تحرير</button>
-        <button class="btn btn-danger btn-sm" data-dn="${escA(n.id)}">حذف</button>
+        <button data-owner-only class="btn btn-danger btn-sm" data-dn="${escA(n.id)}">حذف</button>
       </div>
     </div>
   </article>`;
@@ -3225,7 +3263,7 @@ async function openNewsModal(id){
     </div>
   </div>
   <div class="modal-foot">
-    ${editing?`<button class="btn btn-danger" id="delArtBtn">حذف المقال</button>`:''}
+    ${editing?`<button data-owner-only class="btn btn-danger" id="delArtBtn">حذف المقال</button>`:''}
     <div class="spacer"></div>
     <button class="btn btn-ghost" data-close>إلغاء</button>
     <button class="btn btn-primary" id="saveArtBtn">
@@ -3241,7 +3279,7 @@ async function openNewsModal(id){
       return `
       <div class="image-tile">
         <img src="${esc(src)}" alt="" loading="lazy"/>
-        <button class="rm" data-ri="${i}" title="إزالة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18" stroke-linecap="round"/></svg></button>
+        <button data-owner-only class="rm" data-ri="${i}" title="إزالة"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18" stroke-linecap="round"/></svg></button>
         ${i===0?`<span class="pin">Cover</span>`:''}
         <span class="img-size-badge">${kb} KB</span>
       </div>`;
@@ -3378,7 +3416,7 @@ function buildPanelFooter(item, col, id, type){
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 15L3 9m0 0l6-6M3 9h12a6 6 0 0 1 0 12h-3" stroke-linecap="round" stroke-linejoin="round"/></svg>
       إعادة كجديد
     </button>`}
-    <button class="panel-action panel-action-del" id="panelDel" aria-label="حذف">
+    <button data-owner-only class="panel-action panel-action-del" id="panelDel" aria-label="حذف">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 7h14M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M7 7l1 13h8l1-13" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </button>`;
 }
@@ -4249,7 +4287,7 @@ function openTrainerPanel(id) {
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5" stroke-linecap="round"/></svg>
       تصدير PDF
     </button>
-    <button type="button" class="panel-action panel-action-del" id="trPanelDelBtn" aria-label="حذف التسجيل">
+    <button data-owner-only type="button" class="panel-action panel-action-del" id="trPanelDelBtn" aria-label="حذف التسجيل">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 7h14M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M7 7l1 13h8l1-13" stroke-linecap="round" stroke-linejoin="round"/></svg>
       حذف
     </button>
@@ -5024,7 +5062,7 @@ async function vWorkshopDetail(el, w, allRegistrants, allSurveys = [], allRespon
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="width:14px;height:14px;"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
             <span>تعديل الورشة</span>
           </button>
-          <button class="ws-action-btn danger" id="btnDeleteCurrentWs">
+          <button data-owner-only class="ws-action-btn danger" id="btnDeleteCurrentWs">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="width:14px;height:14px;"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
             <span>حذف الورشة</span>
           </button>
@@ -5224,7 +5262,7 @@ async function vWorkshopDetail(el, w, allRegistrants, allSurveys = [], allRespon
                         <div style="display:inline-flex;gap:6px;align-items:center;justify-content:center;">
                           <button class="btn btn-sm btn-outline" data-action-reg-edit="${r.id}" style="padding:4px 10px;font-size:12px;">تعديل</button>
                           ${workshopWhatsAppButton(r)}
-                          <button class="btn btn-sm btn-danger" data-action-reg-del="${r.id}" style="padding:4px 10px;font-size:12px;">حذف</button>
+                          <button data-owner-only class="btn btn-sm btn-danger" data-action-reg-del="${r.id}" style="padding:4px 10px;font-size:12px;">حذف</button>
                         </div>
                       </td>
                     </tr>
@@ -5279,7 +5317,7 @@ async function vWorkshopDetail(el, w, allRegistrants, allSurveys = [], allRespon
                 <button class="btn btn-sm btn-primary" id="btnToggleSurveyStatus" data-status="published">نشر الاستبيان الآن</button>
               `)}
               <button class="btn btn-sm btn-outline" id="btnEditSurveyMeta">تعديل البيانات</button>
-              <button class="btn btn-sm btn-danger" id="btnDeleteSurvey">حذف الاستبيان</button>
+              <button data-owner-only class="btn btn-sm btn-danger" id="btnDeleteSurvey">حذف الاستبيان</button>
             </div>
           </div>
 
@@ -5486,11 +5524,11 @@ async function vWorkshopDetail(el, w, allRegistrants, allSurveys = [], allRespon
                               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:13px;height:13px;"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                               <span>عرض</span>
                             </button>
-                            <button class="btn btn-sm btn-ghost" data-action-cert-upload="${r.id}" title="استبدال ملف الشهادة" style="padding:4px 10px;gap:4px;font-size:12px;">
+                            <button data-owner-only class="btn btn-sm btn-ghost" data-action-cert-upload="${r.id}" title="استبدال ملف الشهادة" style="padding:4px 10px;gap:4px;font-size:12px;">
                               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:13px;height:13px;"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
                               <span>استبدال</span>
                             </button>
-                            <button class="btn btn-sm btn-danger" data-action-cert-del="${r.id}" title="حذف الشهادة" style="padding:4px 10px;gap:4px;font-size:12px;">
+                            <button data-owner-only class="btn btn-sm btn-danger" data-action-cert-del="${r.id}" title="حذف الشهادة" style="padding:4px 10px;gap:4px;font-size:12px;">
                               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:13px;height:13px;"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
                               <span>حذف</span>
                             </button>
@@ -5552,7 +5590,7 @@ async function vWorkshopDetail(el, w, allRegistrants, allSurveys = [], allRespon
         <div id="wsDelErr" style="font-size:12px;color:#8c2518;min-height:16px;margin-top:6px;"></div>
         <div style="margin-top:14px;display:flex;justify-content:flex-end;gap:10px;">
           <button type="button" class="btn btn-ghost" data-close>إلغاء</button>
-          <button type="button" class="btn btn-danger" id="wsDelConfirmBtn" disabled style="opacity:.5;">حذف الورشة نهائياً</button>
+          <button data-owner-only type="button" class="btn btn-danger" id="wsDelConfirmBtn" disabled style="opacity:.5;">حذف الورشة نهائياً</button>
         </div>
       </div>`;
     showModal(html);
@@ -5967,7 +6005,7 @@ async function vWorkshopDetail(el, w, allRegistrants, allSurveys = [], allRespon
         try {
           const dataUrl = reader.result; // data:application/pdf;base64,....
           // حذف أي قطع سابقة لنفس المشارك قبل الحفظ الجديد
-          await deleteCertificateChunks(regId);
+          if (owner()) await deleteCertificateChunks(regId);
 
           // تقسيم النص إلى قطع آمنة أقل من حد مستند Firestore (1MiB)
           const CHUNK = 600000; // ~600 ألف حرف لكل قطعة
@@ -6135,7 +6173,7 @@ function renderAdminQuestionItemHTML(q, idx, totalCount) {
       <button class="btn btn-sm btn-ghost" data-action-q-moveup="${idx}" ${idx === 0 ? 'disabled style="opacity:0.3"' : ''} title="تحريك لأعلى">▲</button>
       <button class="btn btn-sm btn-ghost" data-action-q-movedown="${idx}" ${idx === totalCount - 1 ? 'disabled style="opacity:0.3"' : ''} title="تحريك لأسفل">▼</button>
       <button class="btn btn-sm btn-outline" data-action-q-edit="${idx}">تعديل</button>
-      <button class="btn btn-sm btn-ghost del" data-action-q-del="${idx}">حذف</button>
+      <button data-owner-only class="btn btn-sm btn-ghost del" data-action-q-del="${idx}">حذف</button>
     </div>
   </div>
   `;
@@ -6395,7 +6433,7 @@ function openQuestionFormModal(survey, qToEdit = null, onSave) {
     container.innerHTML = qOptions.map((opt, oIdx) => `
       <div style="display:flex;gap:6px;align-items:center;">
         <input type="text" class="q-opt-input" data-oidx="${oIdx}" value="${escA(opt)}" style="flex:1;padding:8px 12px;background:#ffffff;border:1px solid var(--line);border-radius:6px;font-size:13.5px;color:var(--ink);outline:none;" placeholder="الخيار ${oIdx + 1}"/>
-        <button type="button" class="btn btn-sm btn-ghost del btn-del-opt" data-oidx="${oIdx}" title="حذف الخيار" style="padding:6px 10px;line-height:1;">✕</button>
+        <button data-owner-only type="button" class="btn btn-sm btn-ghost del btn-del-opt" data-oidx="${oIdx}" title="حذف الخيار" style="padding:6px 10px;line-height:1;">✕</button>
       </div>
     `).join('');
 
@@ -6743,7 +6781,7 @@ function renderVolunteersTabHTML(volunteers, unreviewedCount) {
                     <button class="btn btn-sm" data-vp-pdf="${v.id}" style="${actBtn}" title="طباعة/تحميل بطاقة المتطوع">
                       <i class="fas fa-id-card"></i>
                     </button>
-                    <button class="btn btn-sm del" data-vp-del="${v.id}" style="${actBtn}" title="حذف المتطوع نهائياً">
+                    <button data-owner-only class="btn btn-sm del" data-vp-del="${v.id}" style="${actBtn}" title="حذف المتطوع نهائياً">
                       <i class="fas fa-trash-alt"></i>
                     </button>
                   </div>
@@ -6820,7 +6858,7 @@ function renderVolunteerOpportunitiesTabHTML(opportunities) {
             </button>
             <div style="display:flex;gap:6px;">
               <button class="btn btn-sm btn-ghost" data-vo-edit="${o.id}" style="font-size:11px;">تحرير</button>
-              <button class="btn btn-sm btn-ghost del" data-vo-del="${o.id}" style="font-size:11px;">حذف</button>
+              <button data-owner-only class="btn btn-sm btn-ghost del" data-vo-del="${o.id}" style="font-size:11px;">حذف</button>
             </div>
           </div>
         </div>
@@ -6890,7 +6928,7 @@ function renderOpportunityApplicantsTabHTML(applications) {
                 <td>${a.createdAt ? fmtEn(toTs(a.createdAt)) : '—'}</td>
                 <td><span class="row-status ${!a.reviewed ? 'new' : 'reviewed'}">${a.status || 'جديد'}</span></td>
                 <td>
-                  <button class="btn btn-sm btn-ghost del" data-vapp-del="${a.id}">حذف</button>
+                  <button data-owner-only class="btn btn-sm btn-ghost del" data-vapp-del="${a.id}">حذف</button>
                 </td>
               </tr>
             `).join('')}
@@ -8162,7 +8200,7 @@ function openWorkshopFormModal(wsToEdit, mainEl) {
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="width:13px;height:13px;display:inline-block;vertical-align:middle;margin-left:4px;"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" stroke-linecap="round" stroke-linejoin="round"/></svg>
                     تغيير الصورة
                   </button>
-                  <button type="button" class="btn btn-ghost" id="wsCoverRemoveBtn" style="padding:4px 10px;font-size:12px;height:auto;color:var(--danger);border:1px solid rgba(220,53,69,0.25);">
+                  <button data-owner-only type="button" class="btn btn-ghost" id="wsCoverRemoveBtn" style="padding:4px 10px;font-size:12px;height:auto;color:var(--danger);border:1px solid rgba(220,53,69,0.25);">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="width:13px;height:13px;display:inline-block;vertical-align:middle;margin-left:4px;"><path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" stroke-linecap="round" stroke-linejoin="round"/></svg>
                     إزالة
                   </button>
@@ -8194,8 +8232,8 @@ function openWorkshopFormModal(wsToEdit, mainEl) {
         <summary>صور التقرير وملاحظات الإدارة</summary>
         <div class="field">
           <label for="wsF_images">صور التقرير (حتى ٣ صور)</label>
-          <input type="file" id="wsF_images" accept="image/*" multiple>
-          ${wsToEdit?.imageCount ? `<small>رفع صور جديدة يستبدل الصور الحالية (${wsToEdit.imageCount}).</small>` : ''}
+          <input type="file" id="wsF_images" ${!owner() && wsToEdit?.imageCount ? "disabled" : ""} accept="image/*" multiple>
+          ${wsToEdit?.imageCount ? `<small>${owner() ? "رفع صور جديدة يستبدل الصور الحالية" : "استبدال الصور متاح للمدير الرئيسي فقط"} (${wsToEdit.imageCount}).</small>` : ''}
           <div id="wsF_imgPreview"></div>
         </div>
         <div class="field">
@@ -8390,7 +8428,7 @@ function openWorkshopFormModal(wsToEdit, mainEl) {
       // رفع صور الورشة (تضغط وتخزن في workshop_images) — رفع جديد يستبدل القديم
       if (newImageFiles.length > 0) {
         submitBtn.textContent = 'جارٍ رفع الصور…';
-        await deleteWorkshopImages(wsId);
+        if (owner()) await deleteWorkshopImages(wsId);
         let idx = 0;
         for (const f of newImageFiles) {
           try {
@@ -8577,7 +8615,7 @@ async function vNotifications(el) {
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
               ${(n.col === 'trainers' || n.trainerId || n.type === 'trainer_registration') ? `<button class="btn btn-sm btn-gold" data-notif-goto="trainers">عرض القسم</button>` : ''}
               ${!isRead ? `<button class="btn btn-sm btn-outline" data-notif-read="${n.id}" data-notif-col="${n.col || 'admin_notifications'}" data-notif-rawid="${n.rawId || n.id}">تحديد كمقروء</button>` : ''}
-              ${n.col !== 'trainers' ? `<button class="btn btn-sm btn-ghost del" data-notif-del="${n.id}" data-notif-col="${n.col || 'admin_notifications'}" data-notif-rawid="${n.rawId || n.id}">حذف الإشعار</button>` : ''}
+              ${n.col !== 'trainers' ? `<button data-owner-only class="btn btn-sm btn-ghost del" data-notif-del="${n.id}" data-notif-col="${n.col || 'admin_notifications'}" data-notif-rawid="${n.rawId || n.id}">حذف الإشعار</button>` : ''}
             </div>
           </div>
           `;
@@ -8907,7 +8945,7 @@ async function vGlobalDB(el) {
                   <div style="display:flex;gap:6px;justify-content:center;align-items:center;">
                     <button class="btn btn-sm btn-ghost" data-db-view="${idx}" title="عرض البطاقة الكاملة" style="font-size:11px;padding:5px 10px;border-radius:8px;"><i class="fas fa-eye"></i> عرض</button>
                     <button class="btn btn-sm btn-ghost" data-db-edit-col="${r.col}" data-db-edit-id="${r.id}" title="تعديل السجل" style="font-size:11px;padding:5px 10px;border-radius:8px;"><i class="fas fa-edit"></i> تعديل</button>
-                    <button class="btn btn-sm btn-ghost del" data-db-del-col="${r.col}" data-db-del-id="${r.id}" title="حذف السجل" style="font-size:11px;padding:5px 10px;border-radius:8px;color:#c62828;background:#fdeded;border:1px solid #f9bdbd;"><i class="fas fa-trash-alt"></i> حذف</button>
+                    <button data-owner-only class="btn btn-sm btn-ghost del" data-db-del-col="${r.col}" data-db-del-id="${r.id}" title="حذف السجل" style="font-size:11px;padding:5px 10px;border-radius:8px;color:#c62828;background:#fdeded;border:1px solid #f9bdbd;"><i class="fas fa-trash-alt"></i> حذف</button>
                   </div>
                 </td>
               </tr>
@@ -9408,7 +9446,7 @@ async function openRegistrantsModal(workshop, mainEl) {
                       ${r.status !== 'معتمد'
                         ? `<button class="ok" data-reg-approve="${r.id}">اعتماد</button>`
                         : ''}
-                      <button class="del" data-reg-del="${r.id}">حذف</button>
+                      <button data-owner-only class="del" data-reg-del="${r.id}">حذف</button>
                     </div>
                   </td>
                 </tr>
@@ -9762,7 +9800,7 @@ function renderJobCardHTML(j, appCount){
         <button class="btn btn-sm ${pub?'btn-ghost':'btn-primary'}" data-job-pub="${j.id}">${pub?'تحويل لمسودة':'نشر'}</button>
         ${j.status!=='hidden'?`<button class="btn btn-sm btn-ghost" data-job-hide="${j.id}">إخفاء</button>`:''}
         ${j.status!=='closed'?`<button class="btn btn-sm btn-ghost" data-job-close="${j.id}">إنهاء</button>`:''}
-        <button class="btn btn-sm btn-danger" data-job-del="${j.id}">حذف</button>
+        <button data-owner-only class="btn btn-sm btn-danger" data-job-del="${j.id}">حذف</button>
       </div>
     </div>
   </div>`;
@@ -9787,7 +9825,7 @@ function openJobFormModal(job, el){
         <option value="0" ${!item.required?'selected':''}>اختياري</option>
         <option value="1" ${item.required?'selected':''}>إلزامي</option>
       </select>
-      <button type="button" class="btn btn-sm btn-danger fc-extra-del" style="padding:6px 10px;">حذف</button>
+      <button data-owner-only type="button" class="btn btn-sm btn-danger fc-extra-del" style="padding:6px 10px;">حذف</button>
     </div>`;
 
   const html = `
@@ -10040,7 +10078,7 @@ async function vJobApplicants(el, job, allApps){
         ${APP_STATUSES.map(s=>`<option value="${s}" ${appStatusFilter===s?'selected':''}>${s}</option>`).join('')}
       </select>
       <button class="btn btn-sm btn-outline" id="btnExportApps" style="gap:6px;">تصدير CSV</button>
-      ${(allApps||[]).filter(a=>a.jobId===job.id).length ? `<button class="btn btn-sm btn-danger" id="btnDelAllApps" style="gap:6px;">حذف كل المتقدمين</button>` : ''}
+      ${(allApps||[]).filter(a=>a.jobId===job.id).length ? `<button data-owner-only class="btn btn-sm btn-danger" id="btnDelAllApps" style="gap:6px;">حذف كل المتقدمين</button>` : ''}
     </div>
 
     ${apps.length===0
@@ -10088,7 +10126,7 @@ function openDeleteAllApplicantsModal(job, el){
       <input type="text" id="delAllConfirm" dir="auto" autocomplete="off" placeholder="${CONFIRM_WORD}" style="width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:9px;font-family:inherit;"/>
       <div style="margin-top:16px;display:flex;justify-content:flex-end;gap:10px;">
         <button class="btn btn-ghost" data-close>إلغاء</button>
-        <button class="btn btn-danger" id="btnDelAllConfirm" disabled>حذف نهائيًا</button>
+        <button data-owner-only class="btn btn-danger" id="btnDelAllConfirm" disabled>حذف نهائيًا</button>
       </div>
     </div>`;
   showModal(html);
@@ -10150,7 +10188,7 @@ function openApplicantModal(app, job, el){
         <textarea id="appNotes" rows="3" style="width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:9px;font-family:inherit;">${esc(app.adminNotes||'')}</textarea>
       </div>
       <div style="margin-top:14px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;">
-        <button class="btn btn-danger btn-sm" id="btnDelApp">حذف الطلب</button>
+        <button data-owner-only class="btn btn-danger btn-sm" id="btnDelApp">حذف الطلب</button>
         <div style="display:flex;gap:10px;">
           <button class="btn btn-ghost" data-close>إغلاق</button>
           <button class="btn btn-primary" id="btnSaveApp">حفظ</button>
@@ -11551,7 +11589,7 @@ async function vSettings(el){
           <div><div class="acct-row-label">البريد الإلكتروني</div><div class="acct-row-sub">${esc(user?.email||'—')}</div></div>
         </div>
         <div class="acct-row">
-          <div><div class="acct-row-label">الصلاحية</div><div class="acct-row-sub">مدير — Administrator</div></div>
+          <div><div class="acct-row-label">الصلاحية</div><div class="acct-row-sub">${owner() ? 'المدير الرئيسي' : 'موظف'}</div></div>
         </div>
       </div>
     </div>

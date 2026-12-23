@@ -194,192 +194,56 @@
     </aside>
 
 <div class="site-wrapper">
-    <!-- ════════════════════════════════════════
-         PAGE INTRO
-    ════════════════════════════════════════ -->
-    <section class="ct-intro" aria-label="مقدمة صفحة التواصل">
 
-        <div class="ct-eyebrow" data-reveal="fade">
-            <span class="ct-eyebrow-text">Contact · تواصل معنا</span>
-            <div class="ct-eyebrow-line"></div>
-            <div class="ct-eyebrow-dot"></div>
+    <main class="contact-page">
+        <header class="contact-heading">
+            <nav aria-label="مسار الصفحة"><a href="/">الرئيسية</a> <span aria-hidden="true">‹</span> تواصل معنا</nav>
+            <h1>تواصل معنا</h1>
+        </header>
+        <div class="contact-layout">
+            <section aria-labelledby="form-heading">
+                <h2 id="form-heading">أرسل رسالة للجمعية</h2>
+                <p>للاستفسارات والمقترحات، اكتب رسالتك وسنتواصل معك عبر رقم الجوال.</p>
+                <form id="contact-form" method="post">
+                    <label>الاسم
+                        <input name="name" autocomplete="name" maxlength="100" required>
+                    </label>
+                    <label>رقم الجوال
+                        <input name="phone" type="tel" autocomplete="tel" dir="ltr" placeholder="05XXXXXXXX" maxlength="24" required>
+                    </label>
+                    <label class="full">عنوان الرسالة
+                        <input name="subject" maxlength="160" required>
+                    </label>
+                    <label class="full">محتوى الرسالة
+                        <textarea name="body" rows="5" maxlength="3000" required></textarea>
+                    </label>
+                    <div class="full contact-submit">
+                        <button type="submit" disabled>إرسال الرسالة</button>
+                        <span id="contact-result" role="status" aria-live="polite"></span>
+                    </div>
+                </form>
+                <noscript>يرجى تفعيل جافاسكربت لإرسال الرسالة، أو التواصل عبر الهاتف أو البريد الإلكتروني.</noscript>
+            </section>
+            <aside aria-label="بيانات التواصل">
+                <h2>بيانات التواصل</h2>
+                <dl>
+                    <dt><i class="fa-solid fa-phone" aria-hidden="true"></i>الهاتف</dt>
+                    <dd><a href="tel:+966556420066" dir="ltr">+966 55 642 0066</a><small>أوقات العمل من ٨ صباحًا إلى ٣ مساءً</small></dd>
+                    <dt><i class="fa-regular fa-envelope" aria-hidden="true"></i>البريد الإلكتروني</dt>
+                    <dd><a href="mailto:info@arthwhdarh.com" dir="ltr">info@arthwhdarh.com</a></dd>
+                    <dt><i class="fa-solid fa-location-dot" aria-hidden="true"></i>مقر الجمعية</dt>
+                    <dd>محافظة القريات، منطقة الجوف<br><a class="map-link" href="https://maps.app.goo.gl/siQMVQjf8WjDYGrk7" target="_blank" rel="noopener noreferrer">عرض على الخريطة ↗</a></dd>
+                </dl>
+                <h3>حسابات الجمعية</h3>
+                <div class="contact-social">
+                    <a href="https://wa.me/message/YM2GI6MVFQ77P1" aria-label="واتساب"><i class="fa-brands fa-whatsapp"></i></a>
+                    <a href="https://twitter.com/arthwhdarhqr" aria-label="إكس"><i class="fa-brands fa-x-twitter"></i></a>
+                    <a href="https://www.instagram.com/arthwhdarhqr" aria-label="إنستغرام"><i class="fa-brands fa-instagram"></i></a>
+                    <a href="https://www.snapchat.com/add/arthwhdarhqr" aria-label="سناب شات"><i class="fa-brands fa-snapchat"></i></a>
+                </div>
+            </aside>
         </div>
-
-        <h1 class="ct-title" data-reveal="up">تواصل معنا</h1>
-
-        <p class="ct-desc" data-reveal="up">
-            يسعدنا تواصلكم ومشاركتكم في دعم التراث والثقافة والمبادرات المجتمعية.
-        </p>
-
-    </section>
-
-
-    <!-- ════════════════════════════════════════
-         SOCIAL MEDIA
-    ════════════════════════════════════════ -->
-    <section class="social-section" aria-label="قنوات التواصل الاجتماعي">
-
-        <div class="sec-rule" data-reveal="fade">
-            <span class="sr-text">Social Media · التواصل الاجتماعي</span>
-            <div class="sr-diamond"></div>
-            <div class="sr-line"></div>
-        </div>
-
-        <div class="social-grid" data-reveal="up" role="list" aria-label="منصات التواصل الاجتماعي">
-
-            <!-- Snapchat -->
-            <a href="https://www.snapchat.com/add/arthwhdarhqr"
-               class="social-pill sp-snap"
-               target="_blank" rel="noopener noreferrer"
-               aria-label="Snapchat" role="listitem" title="Snapchat">
-                <i class="fa-brands fa-snapchat" style="position:relative;z-index:1;"></i>
-            </a>
-
-            <!-- Instagram -->
-            <a href="https://www.instagram.com/arthwhdarhqr"
-               class="social-pill sp-insta"
-               target="_blank" rel="noopener noreferrer"
-               aria-label="Instagram" role="listitem" title="Instagram">
-                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="26" height="26" style="position:relative;z-index:1;">
-                    <defs>
-                        <linearGradient id="ig-grad" x1="0%" y1="100%" x2="100%" y2="0%">
-                            <stop offset="0%" stop-color="#f09433"/>
-                            <stop offset="25%" stop-color="#e6683c"/>
-                            <stop offset="50%" stop-color="#dc2743"/>
-                            <stop offset="75%" stop-color="#cc2366"/>
-                            <stop offset="100%" stop-color="#bc1888"/>
-                        </linearGradient>
-                    </defs>
-                    <rect x="2" y="2" width="20" height="20" rx="5.5" fill="url(#ig-grad)"/>
-                    <circle cx="12" cy="12" r="4.5" fill="none" stroke="white" stroke-width="1.6"/>
-                    <circle cx="17.1" cy="6.9" r="1.1" fill="white"/>
-                </svg>
-            </a>
-
-            <!-- X / Twitter -->
-            <a href="https://twitter.com/arthwhdarhqr"
-               class="social-pill sp-x"
-               target="_blank" rel="noopener noreferrer"
-               aria-label="X / Twitter" role="listitem" title="X (Twitter)">
-                <svg class="x-icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" style="position:relative;z-index:1;width:22px;height:22px;">
-                    <path fill="var(--c-text-secondary)" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.746l7.73-8.835L1.254 2.25H8.08l4.258 5.632zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
-                </svg>
-            </a>
-
-            <!-- WhatsApp -->
-            <a href="https://wa.me/message/YM2GI6MVFQ77P1"
-               class="social-pill sp-wa"
-               target="_blank" rel="noopener noreferrer"
-               aria-label="WhatsApp" role="listitem" title="WhatsApp">
-                <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" style="position:relative;z-index:1;width:26px;height:26px;">
-                    <path fill="#25D366" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413z"/>
-                </svg>
-            </a>
-
-
-
-        </div><!-- /.social-grid -->
-    </section>
-
-
-    <!-- ════════════════════════════════════════
-         CONTACT DETAILS
-    ════════════════════════════════════════ -->
-    <section class="contact-section" aria-label="بيانات التواصل">
-
-        <div class="sec-rule" data-reveal="fade">
-            <span class="sr-text">Contact Info · بيانات التواصل</span>
-            <div class="sr-diamond"></div>
-            <div class="sr-line"></div>
-        </div>
-
-        <div class="contact-grid" data-reveal="up">
-
-            <!-- Phone -->
-            <div class="ct-block">
-                <div class="ct-block-icon">
-                    <i class="fas fa-phone-alt"></i>
-                </div>
-                <div class="ct-block-content">
-                    <div class="ct-block-label">Phone · هاتف</div>
-                    <!--
-                        ══════════════════════════════════════════
-                        أضف رقم الهاتف هنا — Add phone number here
-                        ══════════════════════════════════════════
-                    -->
-                    <div class="ct-block-value" dir="ltr">+966 55 642 0066</div>
-                    <div class="ct-block-hint">أوقات العمل · 8 ص —3 م</div>
-                </div>
-            </div>
-
-            <!-- Email -->
-            <a href="mailto:arthwhdarh@gmail.com" class="ct-block">
-                <div class="ct-block-icon">
-                    <i class="fas fa-envelope"></i>
-                </div>
-                <div class="ct-block-content">
-                    <div class="ct-block-label">Email · بريد إلكتروني</div>
-                    <div class="ct-block-value" dir="ltr">info@arthwhdarh.com</div>
-                    <div class="ct-block-hint">للمراسلات الرسمية</div>
-                </div>
-            </a>
-
-
-            <!-- Location — full width -->
-            <a href="https://maps.app.goo.gl/siQMVQjf8WjDYGrk7"
-               target="_blank" rel="noopener noreferrer"
-               class="ct-block ct-block-location">
-                <div class="ct-block-icon">
-                    <i class="fas fa-map-marker-alt"></i>
-                </div>
-                <div class="ct-block-content">
-                    <div class="ct-block-label">Location · الموقع</div>
-                    <!--
-                        ══════════════════════════════════════════════════════════
-                        أضف العنوان التفصيلي هنا — Add detailed address here
-                        ══════════════════════════════════════════════════════════
-                    -->
-                    <div class="ct-block-value">القريات · منطقة الجوف · المملكة العربية السعودية</div>
-                    <div class="ct-block-hint">افتح في خرائط Google · Open in Google Maps</div>
-                </div>
-            </a>
-
-        </div><!-- /.contact-grid -->
-    </section>
-
-
-    <!-- ════════════════════════════════════════
-         CLOSING
-    ════════════════════════════════════════ -->
-    <section class="ct-closing" aria-label="ختام صفحة التواصل">
-
-        <div class="closing-ornament" data-reveal="fade">
-            <div class="cl-line"></div>
-            <svg width="22" height="22" viewBox="0 0 22 22" fill="none" aria-hidden="true">
-                <rect x="9.5" y="0" width="3" height="22" rx="1.5" fill="var(--c-gold-pale)"/>
-                <rect x="0" y="9.5" width="22" height="3" rx="1.5" fill="var(--c-gold-pale)"/>
-                <circle cx="11" cy="11" r="5" stroke="var(--c-gold)" stroke-width="1.2"/>
-            </svg>
-            <div class="cl-line r"></div>
-        </div>
-
-
-        <h2 class="closing-title" data-reveal="up">
-            نحن هنا لكم دائماً
-        </h2>
-
-
-        <a href="/" class="back-btn" data-reveal="fade">
-            <i class="fas fa-arrow-left" aria-hidden="true"></i>
-            العودة إلى الرئيسية
-        </a>
-
-    </section>
-
-
-    <!-- ════════════════════════════════════════
-         FOOTER
-    ════════════════════════════════════════ -->
+    </main>
     <!-- ════════ FOOTER (black) — جمعية إرث وحضارة ════════ -->
 <style>
   .ehf { position:relative; background:#111111; color:#d8d4cc; margin-top:5rem; direction:rtl;
@@ -496,79 +360,7 @@
 
 </div><!-- /.site-wrapper -->
 
-<script>
-(function () {
-    'use strict';
-
-    function initReveal() {
-        var targets = document.querySelectorAll('[data-reveal]');
-        if (!targets.length || !window.IntersectionObserver) {
-            targets.forEach(function(el) { el.classList.add('revealed'); });
-            return;
-        }
-        var io = new IntersectionObserver(function (entries) {
-            entries.forEach(function (entry) {
-                if (entry.isIntersecting) {
-                    entry.target.classList.add('revealed');
-                    io.unobserve(entry.target);
-                }
-            });
-        }, { threshold: 0.08, rootMargin: '0px 0px -36px 0px' });
-        targets.forEach(function(el) { io.observe(el); });
-    }
-
-    function initNav() {
-        var path = window.location.pathname.toLowerCase().replace(/index\.html$/, '').replace(/^\/+|\/+$/g, '');
-        document.querySelectorAll('.nav-links a, .nav-drawer a').forEach(function(a) {
-            var href = (a.getAttribute('href') || '').toLowerCase().replace(/index\.html$/, '').replace(/^\/+|\/+$/g, '');
-            if (href && (path === href || path.endsWith('/' + href))) a.classList.add('active');
-        });
-    }
-
-    /* Stagger social icons on reveal */
-    function initSocialStagger() {
-        var pills = document.querySelectorAll('.social-pill');
-        if (!window.IntersectionObserver) {
-            pills.forEach(function(p){ p.style.opacity='1'; p.style.transform='none'; });
-            return;
-        }
-        pills.forEach(function(pill, i) {
-            pill.style.opacity = '0';
-            pill.style.transform = 'translateY(14px)';
-            pill.style.transition = 'opacity 0.55s cubic-bezier(0.22,1,0.36,1), transform 0.55s cubic-bezier(0.22,1,0.36,1)';
-            pill.style.transitionDelay = (i * 45) + 'ms';
-        });
-
-        var io = new IntersectionObserver(function(entries) {
-            entries.forEach(function(entry) {
-                if (entry.isIntersecting) {
-                    var parent = entry.target;
-                    parent.querySelectorAll('.social-pill').forEach(function(pill) {
-                        pill.style.opacity = '1';
-                        pill.style.transform = 'none';
-                    });
-                    io.unobserve(parent);
-                }
-            });
-        }, { threshold: 0.1 });
-
-        var grid = document.querySelector('.social-grid');
-        if (grid) io.observe(grid);
-    }
-
-    function init() {
-        initReveal();
-        initNav();
-        initSocialStagger();
-    }
-
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', init);
-    } else {
-        init();
-    }
-}());
-</script>
+<script type="module" src="/contact/form.js"></script>
 
 <script src="../nav-drawer.js" defer></script>
 <script type="module" src="../maintenance.js"></script>
