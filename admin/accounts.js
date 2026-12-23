@@ -11,6 +11,7 @@ const ownerEmail = '2falilh2@gmail.com';
 export const isOwner = user => user?.uid === ownerId && user.email?.toLowerCase() === ownerEmail;
 
 const descriptions = {
+  workshops:'تشمل إدارة جميع الورش وحذفها وحذف المسجلين والاستبيانات والأسئلة والشهادات والصور',
   notifications:'إشعارات التسجيل من جميع الأقسام',
   global_db:'يجمع سجلات الأقسام المسموح بها فقط',
   settings:'التحكم في وضع الصيانة وتغيير كلمة مرور الموظف نفسه'
@@ -90,7 +91,7 @@ export function createAccounts({db,auth,showModal,closeModal,toast,esc,escA,rout
     el.innerHTML = `
       <div class="access-head">
         <div><h1>الحسابات والصلاحيات</h1>
-          <p class="page-sub">حدّد أقسام كل حساب. إدارة الحسابات والحذف متاحان لك وحدك.</p></div>
+          <p class="page-sub">إدارة الحسابات والحذف في بقية الأقسام متاحان لك وحدك. صلاحية ورش العمل تشمل الحذف داخل القسم.</p></div>
         <div class="access-actions">
           <button class="btn btn-outline" id="linkStaff">حساب موجود</button>
           <button class="btn btn-primary" id="newStaff">+ حساب جديد</button>

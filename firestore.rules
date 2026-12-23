@@ -302,8 +302,7 @@ service cloud.firestore {
     // ── الورش التدريبية ──
     match /workshops/{id} {
       allow read: if true;
-      allow create: if hasSection('workshops');
-      allow delete: if panelOwner();
+      allow create, delete: if hasSection('workshops');
       allow update: if hasSection('workshops') ||
                     (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['registeredCount']));
     }
@@ -325,13 +324,7 @@ service cloud.firestore {
     // ── تسجيلات الورش التدريبية ──
     match /workshop_registrations/{id} {
       allow create: if true;
-      allow update: if panelOwner() || (hasSection('workshops') &&
-        (!request.resource.data.diff(resource.data).affectedKeys().hasAny(
-          ['certificateAvailable','certificateFile','certificateChunks','certificateName','certificateSize','certificateUploadedAt'])
-         || (resource.data.get('certificateAvailable',false) != true && request.resource.data.certificateAvailable == true)));
-      allow delete: if panelOwner();
-      // قراءة المستند الفردي مباشرة محصورة بالمدير فقط
-      allow get: if hasSection('workshops');
+      allow get, update, delete: if hasSection('workshops');
       // الاستعلام محصور بالمدير أو للمشارك للتحقق من التسجيل المسبق أو الاستبيان بحد أقصى مستندين لورشة العمل
       allow list: if hasSection('workshops') || (
         request.query.limit <= 2 &&
@@ -343,9 +336,7 @@ service cloud.firestore {
     match /workshop_images/{id} {
       // القراءة عامة (تظهر في تقرير الورشة)؛ الكتابة للإدارة فقط
       allow read: if true;
-      allow create: if hasSection('workshops');
-      allow update: if panelOwner();
-      allow delete: if panelOwner();
+      allow create, update, delete: if hasSection('workshops');
     }
 
     // ── قطع ملفات الشهادات (certificate_chunks) — تخزين PDF مقسّم لتجاوز حد مستند Firestore ──
@@ -353,9 +344,7 @@ service cloud.firestore {
       // جلب قطعة واحدة بمعرفها المحدد متاح للمشارك لتحميل شهادته (المعرفات عشوائية غير قابلة للتخمين)
       allow get: if true;
       // سرد جميع القطع والكتابة محصوران بالإدارة فقط
-      allow list, create: if hasSection('workshops');
-      allow update: if panelOwner();
-      allow delete: if panelOwner();
+      allow list, create, update, delete: if hasSection('workshops');
     }
 
     // ════════════════ نظام التوظيف (Careers) ════════════════
@@ -429,7 +418,6 @@ service cloud.firestore {
       allow update: if panelOwner() || (id == 'site' && (
         (hasSection('settings') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['maintenance'])) ||
         (hasSection('careers') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['careersEnabled'])) ||
-        (hasSection('workshops') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['workshopsEnabled'])) ||
         (hasSection('volunteer_program') && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
           ['volunteerOpportunitiesCount','volunteerOpportunitiesCountUpdatedAt','volunteerOpportunitiesCountUpdatedBy']))
       ));
@@ -547,10 +535,7 @@ service cloud.firestore {
       // قراءة الاستبيان متاحة للجمهور (لقراءة الاستبيانات المنشورة) وللمدير
       allow read: if true;
       // الإنشاء والتعديل والحذف محصور بالإدارة فقط
-      allow create: if hasSection('workshops');
-      allow update: if panelOwner() || (hasSection('workshops') &&
-        request.resource.data.get('questions', []).size() >= resource.data.get('questions', []).size());
-      allow delete: if panelOwner();
+      allow create, update, delete: if hasSection('workshops');
     }
 
     // ── إجابات الاستبيانات (survey_responses) ──

@@ -2399,7 +2399,7 @@ import { initializeApp }  from "https://www.gstatic.com/firebasejs/10.12.2/fireb
 import {
   getFirestore, collection, doc,
   getDocs, getDoc, addDoc, setDoc, updateDoc, deleteDoc as removeDocument,
-  query, where, orderBy, limit, onSnapshot, serverTimestamp, increment, writeBatch as makeBatch
+  query, where, orderBy, limit, onSnapshot, serverTimestamp, increment, runTransaction, writeBatch as makeBatch
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import {
   getAuth, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, signOut, onAuthStateChanged, updatePassword
@@ -2539,6 +2539,7 @@ async function smartImageToBase64(file) {
 import { isOwner, createAccounts } from '/admin/accounts.js';
 
 let currentUser = null;
+let staffName = '';
 let sections = new Set();
 let stopAccess, stopNotifications;
 let loginMessage = '';
@@ -2547,17 +2548,26 @@ function canOpen(id) {
   return !!currentUser && (owner() || id === 'home' || (id !== 'accounts' && sections.has(id)));
 }
 document.addEventListener('click', event => {
-  if (event.target.closest('[data-owner-only]') && !owner()) {
+  if ((event.target.closest('[data-owner-only]') && !owner()) ||
+      (event.target.closest('[data-workshop-delete]') && !canOpen('workshops'))) {
     event.preventDefault();
     event.stopImmediatePropagation();
   }
 }, true);
-function requireOwner() {
-  if (!owner()) throw new Error('الحذف متاح للمدير الرئيسي فقط');
+const workshopDeleteCollections = new Set([
+  'workshops', 'workshop_registrations', 'workshop_images', 'surveys', 'certificate_chunks'
+]);
+function requireDeleteAccess(ref) {
+  if (owner()) return;
+  if (canOpen('workshops') && ref.parent.parent === null && workshopDeleteCollections.has(ref.parent.id)) return;
+  throw new Error('لا تملك صلاحية الحذف في هذا القسم');
 }
 
-function activateAccess(user, allowed) {
+function activateAccess(user, allowed, name = '') {
   if (user.uid !== auth.currentUser?.uid) return;
+  staffName = name.trim();
+  const greeting = document.getElementById('staffGreeting');
+  if (greeting) greeting.textContent = staffGreetingText();
   if (currentUser) {
     if (currentUser.uid !== user.uid || JSON.stringify([...sections]) !== JSON.stringify(allowed)) location.reload();
     return;
@@ -2565,6 +2575,7 @@ function activateAccess(user, allowed) {
   currentUser = user;
   sections = new Set(allowed);
   document.body.classList.toggle('panel-owner', owner());
+  document.body.classList.toggle('panel-workshops', canOpen('workshops'));
   document.querySelector('.wrole').textContent = owner() ? 'المدير الرئيسي' : 'موظف';
   showApp(user);
 }
@@ -2581,8 +2592,9 @@ onAuthStateChanged(auth, user => {
   if (!user) {
     const wasOpen = !!currentUser;
     currentUser = null;
+    staffName = '';
     sections.clear();
-    document.body.classList.remove('panel-owner');
+    document.body.classList.remove('panel-owner', 'panel-workshops');
     showLogin(loginMessage);
     loginMessage = '';
     if (wasOpen) location.reload();
@@ -2595,18 +2607,18 @@ onAuthStateChanged(auth, user => {
     if (!account?.enabled || account.email !== user.email?.toLowerCase() || !Array.isArray(account.sections) || !account.sections.length) {
       return denyPanel(user,'لا توجد صلاحية نشطة لهذا الحساب. تواصل مع المدير الرئيسي.');
     }
-    activateAccess(user, account.sections);
+    activateAccess(user, account.sections, account.name || '');
   }, () => denyPanel(user,'تعذّر التحقق من صلاحيات الحساب. راجع قواعد فايربيس.'));
 });
 
 function deleteDoc(ref) {
-  requireOwner();
+  requireDeleteAccess(ref);
   return removeDocument(ref);
 }
 function writeBatch(db) {
   const batch = makeBatch(db);
   const remove = batch.delete.bind(batch);
-  batch.delete = ref => { requireOwner(); return remove(ref); };
+  batch.delete = ref => { requireDeleteAccess(ref); return remove(ref); };
   return batch;
 }
 
@@ -3084,9 +3096,14 @@ function bootApp(){ renderNav(); goTo('home'); }
 /* ════════════════════════════════
    HOME
 ════════════════════════════════ */
+function staffGreetingText() {
+  return staffName ? 'مرحبًا، ' + staffName : 'مرحبًا بك';
+}
+
 async function vHome(el){
   if (!owner()) {
-    el.innerHTML = '<h1>لوحة الإدارة</h1><p class="page-sub">اختر القسم الذي ترغب في إدارته.</p><div class="staff-home"></div>';
+    el.innerHTML = '<h1 class="page-title" id="staffGreeting"></h1><p class="page-sub">اختر القسم الذي ترغب في إدارته.</p><div class="staff-home"></div>';
+    el.querySelector('#staffGreeting').textContent = staffGreetingText();
     for (const item of ROUTES.filter(r => r.id !== 'home' && canOpen(r.id))) {
       const link = document.createElement('button');
       link.innerHTML = item.icon() + '<span>' + item.label + '</span>';
@@ -4723,7 +4740,7 @@ async function vWorkshops(el) {
       </button>
     </div>
 
-    <!-- Section Settings Card with Switch Toggle -->
+    ${owner() ? `
     <div class="ws-settings-card">
       <div class="ws-settings-info">
         <strong class="ws-settings-title">
@@ -4741,6 +4758,7 @@ async function vWorkshops(el) {
         </button>
       </div>
     </div>
+    ` : ''}
 
     <!-- Statistics Section (2 Cards) -->
     <div class="ws-stats-grid">
@@ -4761,7 +4779,7 @@ async function vWorkshops(el) {
           <span class="ws-stat-sub">متقدم عبر الموقع الإلكتروني</span>
         </div>
         <div class="ws-stat-icon-wrap">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 3-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
         </div>
       </div>
     </div>
@@ -4802,6 +4820,7 @@ async function vWorkshops(el) {
   const btnGlob = el.querySelector('#btnToggleGlobalWorkshops');
   if (btnGlob) {
     btnGlob.addEventListener('click', async () => {
+      if (!owner()) return;
       const newVal = !workshopsEnabled;
       try {
         await setDoc(doc(db, 'settings', 'site'), { workshopsEnabled: newVal }, { merge: true });
@@ -5062,7 +5081,7 @@ async function vWorkshopDetail(el, w, allRegistrants, allSurveys = [], allRespon
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="width:14px;height:14px;"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
             <span>تعديل الورشة</span>
           </button>
-          <button data-owner-only class="ws-action-btn danger" id="btnDeleteCurrentWs">
+          <button data-workshop-delete class="ws-action-btn danger" id="btnDeleteCurrentWs">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="width:14px;height:14px;"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
             <span>حذف الورشة</span>
           </button>
@@ -5262,7 +5281,7 @@ async function vWorkshopDetail(el, w, allRegistrants, allSurveys = [], allRespon
                         <div style="display:inline-flex;gap:6px;align-items:center;justify-content:center;">
                           <button class="btn btn-sm btn-outline" data-action-reg-edit="${r.id}" style="padding:4px 10px;font-size:12px;">تعديل</button>
                           ${workshopWhatsAppButton(r)}
-                          <button data-owner-only class="btn btn-sm btn-danger" data-action-reg-del="${r.id}" style="padding:4px 10px;font-size:12px;">حذف</button>
+                          <button data-workshop-delete class="btn btn-sm btn-danger" data-action-reg-del="${r.id}" style="padding:4px 10px;font-size:12px;">حذف</button>
                         </div>
                       </td>
                     </tr>
@@ -5317,7 +5336,7 @@ async function vWorkshopDetail(el, w, allRegistrants, allSurveys = [], allRespon
                 <button class="btn btn-sm btn-primary" id="btnToggleSurveyStatus" data-status="published">نشر الاستبيان الآن</button>
               `)}
               <button class="btn btn-sm btn-outline" id="btnEditSurveyMeta">تعديل البيانات</button>
-              <button data-owner-only class="btn btn-sm btn-danger" id="btnDeleteSurvey">حذف الاستبيان</button>
+              <button data-workshop-delete class="btn btn-sm btn-danger" id="btnDeleteSurvey">حذف الاستبيان</button>
             </div>
           </div>
 
@@ -5524,11 +5543,11 @@ async function vWorkshopDetail(el, w, allRegistrants, allSurveys = [], allRespon
                               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:13px;height:13px;"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                               <span>عرض</span>
                             </button>
-                            <button data-owner-only class="btn btn-sm btn-ghost" data-action-cert-upload="${r.id}" title="استبدال ملف الشهادة" style="padding:4px 10px;gap:4px;font-size:12px;">
+                            <button data-workshop-delete class="btn btn-sm btn-ghost" data-action-cert-upload="${r.id}" title="استبدال ملف الشهادة" style="padding:4px 10px;gap:4px;font-size:12px;">
                               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:13px;height:13px;"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67"/></svg>
                               <span>استبدال</span>
                             </button>
-                            <button data-owner-only class="btn btn-sm btn-danger" data-action-cert-del="${r.id}" title="حذف الشهادة" style="padding:4px 10px;gap:4px;font-size:12px;">
+                            <button data-workshop-delete class="btn btn-sm btn-danger" data-action-cert-del="${r.id}" title="حذف الشهادة" style="padding:4px 10px;gap:4px;font-size:12px;">
                               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:13px;height:13px;"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
                               <span>حذف</span>
                             </button>
@@ -5582,7 +5601,7 @@ async function vWorkshopDetail(el, w, allRegistrants, allSurveys = [], allRespon
       </div>
       <div style="padding:4px 2px;">
         <div style="background:rgba(122,37,24,.06);border:1px solid rgba(122,37,24,.2);border-radius:10px;padding:14px 16px;margin-bottom:16px;font-size:13px;line-height:1.8;color:#8c2518;">
-          <strong>تحذير:</strong> هذا الإجراء لا يمكن التراجع عنه. سيُحذف نهائياً كل ما يخص الورشة (بياناتها وصورها).
+          <strong>تحذير:</strong> هذا الإجراء لا يمكن التراجع عنه. ستُحذف الورشة وصور التقرير نهائيًا. ستبقى سجلات المشاركين والاستبيانات محفوظة.
         </div>
         <p style="font-size:13.5px;color:var(--ink-mid);line-height:1.8;margin-bottom:10px;">للتأكيد، اكتب اسم الورشة التالي بالضبط:</p>
         <div style="background:var(--parchment-2);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:12px;font-weight:800;color:var(--ink);font-size:14px;user-select:all;">${esc(wsTitle)}</div>
@@ -5590,7 +5609,7 @@ async function vWorkshopDetail(el, w, allRegistrants, allSurveys = [], allRespon
         <div id="wsDelErr" style="font-size:12px;color:#8c2518;min-height:16px;margin-top:6px;"></div>
         <div style="margin-top:14px;display:flex;justify-content:flex-end;gap:10px;">
           <button type="button" class="btn btn-ghost" data-close>إلغاء</button>
-          <button data-owner-only type="button" class="btn btn-danger" id="wsDelConfirmBtn" disabled style="opacity:.5;">حذف الورشة نهائياً</button>
+          <button data-workshop-delete type="button" class="btn btn-danger" id="wsDelConfirmBtn" disabled style="opacity:.5;">حذف الورشة نهائياً</button>
         </div>
       </div>`;
     showModal(html);
@@ -5751,7 +5770,7 @@ async function vWorkshopDetail(el, w, allRegistrants, allSurveys = [], allRespon
 
   el.querySelector('#btnDeleteSurvey')?.addEventListener('click', async () => {
     if (!wsSurvey) return;
-    if (!confirm('هل أنت تأكد من حذف هذا الاستبيان وكافة أسئلته؟')) return;
+    if (!confirm('هل تريد حذف هذا الاستبيان وجميع أسئلته؟')) return;
     try {
       await deleteDoc(doc(db, 'surveys', wsSurvey.id));
       loaded.surveys = false;
@@ -5928,10 +5947,7 @@ async function vWorkshopDetail(el, w, allRegistrants, allSurveys = [], allRespon
       const regId = btn.dataset.actionRegDel;
       if (!confirm('هل تريد حذف هذا المسجل؟')) return;
       try {
-        await deleteDoc(doc(db, 'workshop_registrations', regId));
-        try {
-          await updateDoc(doc(db, 'workshops', w.id), { registeredCount: increment(-1) });
-        } catch (errCount) {}
+        await removeWorkshopRegistration(w.id, regId);
         loaded.workshop_registrations = false;
         loaded.workshops = false;
         toast('تم حذف المسجل بنجاح');
@@ -6005,7 +6021,7 @@ async function vWorkshopDetail(el, w, allRegistrants, allSurveys = [], allRespon
         try {
           const dataUrl = reader.result; // data:application/pdf;base64,....
           // حذف أي قطع سابقة لنفس المشارك قبل الحفظ الجديد
-          if (owner()) await deleteCertificateChunks(regId);
+          await deleteCertificateChunks(regId);
 
           // تقسيم النص إلى قطع آمنة أقل من حد مستند Firestore (1MiB)
           const CHUNK = 600000; // ~600 ألف حرف لكل قطعة
@@ -6173,7 +6189,7 @@ function renderAdminQuestionItemHTML(q, idx, totalCount) {
       <button class="btn btn-sm btn-ghost" data-action-q-moveup="${idx}" ${idx === 0 ? 'disabled style="opacity:0.3"' : ''} title="تحريك لأعلى">▲</button>
       <button class="btn btn-sm btn-ghost" data-action-q-movedown="${idx}" ${idx === totalCount - 1 ? 'disabled style="opacity:0.3"' : ''} title="تحريك لأسفل">▼</button>
       <button class="btn btn-sm btn-outline" data-action-q-edit="${idx}">تعديل</button>
-      <button data-owner-only class="btn btn-sm btn-ghost del" data-action-q-del="${idx}">حذف</button>
+      <button data-workshop-delete class="btn btn-sm btn-ghost del" data-action-q-del="${idx}">حذف</button>
     </div>
   </div>
   `;
@@ -6433,7 +6449,7 @@ function openQuestionFormModal(survey, qToEdit = null, onSave) {
     container.innerHTML = qOptions.map((opt, oIdx) => `
       <div style="display:flex;gap:6px;align-items:center;">
         <input type="text" class="q-opt-input" data-oidx="${oIdx}" value="${escA(opt)}" style="flex:1;padding:8px 12px;background:#ffffff;border:1px solid var(--line);border-radius:6px;font-size:13.5px;color:var(--ink);outline:none;" placeholder="الخيار ${oIdx + 1}"/>
-        <button data-owner-only type="button" class="btn btn-sm btn-ghost del btn-del-opt" data-oidx="${oIdx}" title="حذف الخيار" style="padding:6px 10px;line-height:1;">✕</button>
+        <button data-workshop-delete type="button" class="btn btn-sm btn-ghost del btn-del-opt" data-oidx="${oIdx}" title="حذف الخيار" style="padding:6px 10px;line-height:1;">✕</button>
       </div>
     `).join('');
 
@@ -8200,7 +8216,7 @@ function openWorkshopFormModal(wsToEdit, mainEl) {
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="width:13px;height:13px;display:inline-block;vertical-align:middle;margin-left:4px;"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" stroke-linecap="round" stroke-linejoin="round"/></svg>
                     تغيير الصورة
                   </button>
-                  <button data-owner-only type="button" class="btn btn-ghost" id="wsCoverRemoveBtn" style="padding:4px 10px;font-size:12px;height:auto;color:var(--danger);border:1px solid rgba(220,53,69,0.25);">
+                  <button data-workshop-delete type="button" class="btn btn-ghost" id="wsCoverRemoveBtn" style="padding:4px 10px;font-size:12px;height:auto;color:var(--danger);border:1px solid rgba(220,53,69,0.25);">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="width:13px;height:13px;display:inline-block;vertical-align:middle;margin-left:4px;"><path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" stroke-linecap="round" stroke-linejoin="round"/></svg>
                     إزالة
                   </button>
@@ -8232,8 +8248,8 @@ function openWorkshopFormModal(wsToEdit, mainEl) {
         <summary>صور التقرير وملاحظات الإدارة</summary>
         <div class="field">
           <label for="wsF_images">صور التقرير (حتى ٣ صور)</label>
-          <input type="file" id="wsF_images" ${!owner() && wsToEdit?.imageCount ? "disabled" : ""} accept="image/*" multiple>
-          ${wsToEdit?.imageCount ? `<small>${owner() ? "رفع صور جديدة يستبدل الصور الحالية" : "استبدال الصور متاح للمدير الرئيسي فقط"} (${wsToEdit.imageCount}).</small>` : ''}
+          <input type="file" id="wsF_images" accept="image/*" multiple>
+          ${wsToEdit?.imageCount ? `<small>رفع صور جديدة يستبدل الصور الحالية (${wsToEdit.imageCount}).</small>` : ''}
           <div id="wsF_imgPreview"></div>
         </div>
         <div class="field">
@@ -8428,7 +8444,7 @@ function openWorkshopFormModal(wsToEdit, mainEl) {
       // رفع صور الورشة (تضغط وتخزن في workshop_images) — رفع جديد يستبدل القديم
       if (newImageFiles.length > 0) {
         submitBtn.textContent = 'جارٍ رفع الصور…';
-        if (owner()) await deleteWorkshopImages(wsId);
+        await deleteWorkshopImages(wsId);
         let idx = 0;
         for (const f of newImageFiles) {
           try {
@@ -9446,7 +9462,7 @@ async function openRegistrantsModal(workshop, mainEl) {
                       ${r.status !== 'معتمد'
                         ? `<button class="ok" data-reg-approve="${r.id}">اعتماد</button>`
                         : ''}
-                      <button data-owner-only class="del" data-reg-del="${r.id}">حذف</button>
+                      <button data-workshop-delete class="del" data-reg-del="${r.id}">حذف</button>
                     </div>
                   </td>
                 </tr>
@@ -9537,13 +9553,9 @@ async function openRegistrantsModal(workshop, mainEl) {
     modalContent.querySelectorAll('[data-reg-del]').forEach(b => {
       b.addEventListener('click', async () => {
         const id = b.dataset.regDel;
-        if (!confirm('هل أنت تأكد من حذف هذا التسجيل؟')) return;
+        if (!confirm('هل تريد حذف هذا التسجيل؟')) return;
         try {
-          await deleteDoc(doc(db, 'workshop_registrations', id));
-          // Decrement registered count on workshop
-          try {
-            await updateDoc(doc(db, 'workshops', workshop.id), { registeredCount: increment(-1) });
-          } catch(err) {}
+          await removeWorkshopRegistration(workshop.id, id);
 
           loaded.workshop_registrations = false;
           loaded.workshops = false;
@@ -10290,6 +10302,23 @@ function exportApplicantsCSV(job, apps){
 }
 
 /* ── أدوات صور الورش ── */
+async function removeWorkshopRegistration(workshopId, regId) {
+  const registration = doc(db, 'workshop_registrations', regId);
+  const workshop = doc(db, 'workshops', workshopId);
+  requireDeleteAccess(registration);
+  await runTransaction(db, async transaction => {
+    const entry = await transaction.get(registration);
+    if (!entry.exists()) return;
+    if (entry.data().workshopId !== workshopId) throw new Error('التسجيل لا يخص هذه الورشة');
+    const parent = await transaction.get(workshop);
+    transaction.delete(registration);
+    if (parent.exists()) {
+      const count = Number(parent.data().registeredCount) || 0;
+      transaction.update(workshop, {registeredCount: Math.max(0, count - 1)});
+    }
+  });
+}
+
 async function deleteWorkshopImages(wsId){
   try {
     const snap = await getDocs(query(collection(db,'workshop_images'), where('workshopId','==',wsId)));
@@ -10297,7 +10326,7 @@ async function deleteWorkshopImages(wsId){
     let batch = writeBatch(db); let ops = 0;
     for (const d of snap.docs){ batch.delete(d.ref); if(++ops>=450){ await batch.commit(); batch=writeBatch(db); ops=0; } }
     if (ops>0) await batch.commit();
-  } catch(e){ console.warn('deleteWorkshopImages', e); }
+  } catch(e){ console.warn('deleteWorkshopImages', e); throw e; }
 }
 async function loadWorkshopImages(wsId, count){
   const arr = new Array(count).fill('');
@@ -10322,7 +10351,7 @@ async function deleteCertificateChunks(regId) {
       if (++ops >= 450) { await batch.commit(); batch = writeBatch(db); ops = 0; }
     }
     if (ops > 0) await batch.commit();
-  } catch (e) { console.warn('deleteCertificateChunks:', e); }
+  } catch (e) { console.warn('deleteCertificateChunks:', e); throw e; }
 }
 
 // تجميع قطع الشهادة بالترتيب وإرجاع data URL كاملاً
